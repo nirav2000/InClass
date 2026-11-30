@@ -1,0 +1,93 @@
+/* 30 November 2026 · French être · first-principles grammar lesson */
+.etIntro{border:1px solid #cfe4e7;background:linear-gradient(135deg,#e8f7f6,#f0f5ff);border-radius:23px;padding:23px;margin:17px 0}
+.etIntro h3{font-size:clamp(26px,4.8vw,39px);margin:4px 0 10px;line-height:1.15;color:#153b50}
+.etIntro p{color:#335369;line-height:1.55;margin:10px 0}
+.etIntro details{margin-top:14px;border-top:1px solid #cadde2;padding-top:12px;color:#355a70}
+.etIntro summary{cursor:pointer;font-weight:800}
+.etIntro small{display:block;color:#526b7c}
+.etRequirements{display:flex;flex-wrap:wrap;gap:9px;margin:16px 0}
+.etRequirements span{display:inline-block;background:#fff;border:1px solid #c2dce6;border-radius:99px;padding:8px 12px;font-size:13px;font-weight:800;color:#23556c}
+.etExamples{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:13px;margin:17px 0}
+.etExamples>div{background:#f3f9fb;border:1px solid #d9eaf0;border-radius:17px;padding:15px 18px}
+.etExamples small{font-size:11px;font-weight:850;letter-spacing:.11em;color:#456f7f}
+.etExamples p{font-size:clamp(17px,2.7vw,24px);margin:8px 0}
+.etExamples b{color:#09729e}
+.etKey{background:#e9f8ee;border-left:4px solid #299e68;padding:14px 16px;border-radius:0 14px 14px 0}
+.etTerms{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin:16px 0 24px}
+.etTerms>div{padding:13px 15px;background:#fbfdfe;border:1px solid #deeaef;border-radius:15px}
+.etTerms strong{display:block;font-size:15px;color:#183c4f}
+.etTerms p{margin:5px 0 0;font-size:14px;color:#536c7d}
+.etConceptTitle{display:flex;justify-content:space-between;gap:10px;align-items:center;flex-wrap:wrap;margin:24px 0 13px;padding-top:17px;border-top:1px solid #dce7ed}
+.etConceptTitle strong{font-size:18px}
+.etConceptTitle span{background:#e5f6f1;color:#076f53;border-radius:99px;padding:6px 11px;font-weight:800;font-size:12px}
+.etConceptBox{padding:15px 17px;border:1px solid #dce8ec;border-radius:15px;background:#f8fbfc;margin:12px 0}
+.etConceptBox>strong{display:block;font-size:16px}
+.etChoices{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:9px;margin:12px 0 3px}
+.etChoices button{text-align:left;white-space:normal;font-size:14px}
+.etChoices button.is-correct{background:#e6f7ef;border-color:#30a374}
+.etChoices button.is-tried{background:#fff6e9;border-color:#e4b175}
+.etChoices button:disabled{cursor:default;opacity:.8}
+.etConceptBox .feedback{font-size:14px;line-height:1.5;margin:8px 0 0}
+.etTimeMap{background:#080c0b;border:1px solid #303836;border-radius:23px;color:#fff;padding:17px;margin:18px 0}
+.etTimeCards{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
+.etTimeCard{border:1px solid #282828;border-radius:19px;background:#262626;color:#fff;min-height:214px;padding:24px 10px 18px;display:flex;flex-direction:column;justify-content:center;align-items:center;gap:8px;text-align:center;transition:transform .18s,border-color .18s}
+.etTimeCard.etPresent{background:#00120d;border-color:#001a12}
+.etTimeCard.etSelected{box-shadow:inset 0 0 0 1px #218f5d}
+.etTimeCard:focus-visible{outline:3px solid #1dbe80;outline-offset:3px}
+.etTimeCard:hover{border-color:#628775;transform:translateY(-2px)}
+.etTimeCard strong{font-size:clamp(18px,2.8vw,30px);line-height:1.2}
+.etTimeCard>span:not(.etTimeIcon){font-size:clamp(16px,2.5vw,25px);margin:4px 0}
+.etTimeCard small{font-size:clamp(14px,2vw,20px);color:#b8b8b8}
+.etTimeCard em{font-size:11px;font-style:normal;color:#c7dfd2;margin-top:8px}
+.etTimeIcon{font-size:28px;color:#bdbdbd;margin-bottom:8px;line-height:1}
+.etPresent .etTimeIcon{color:#09bd70}
+.etTimeWhy{margin:13px 1px 6px;border-top:1px solid #324138;padding-top:13px;line-height:1.55;color:#e2eee8}
+.etTimeNote{font-size:13px;color:#becdc6;margin:7px 1px 0;line-height:1.45}
+.etTableWrap{overflow-x:auto}
+.etTable{width:100%;border-spacing:0 7px;border-collapse:separate;min-width:470px}
+.etTable th{font-size:12px;text-align:left;color:#627889;text-transform:uppercase;letter-spacing:.07em;padding:5px 10px}
+.etTable td{border-top:1px solid #dce8ef;border-bottom:1px solid #dce8ef;background:#f7fafc;padding:12px 10px}
+.etTable td:first-child{border-left:1px solid #dce8ef;border-radius:12px 0 0 12px}
+.etTable td:last-child{border-right:1px solid #dce8ef;border-radius:0 12px 12px 0}
+.etTable b{font-size:clamp(16px,2.8vw,22px);color:#0a719d}
+.etTable td:nth-child(3){font-size:13px;color:#4f6a78}
+.etHear{background:#e4f3f9;border:1px solid #ccdeea;border-radius:10px;padding:9px 11px}
+.etHeardCount{padding:8px 12px;color:#23786a;font-weight:750;font-size:13px}
+.etContrast{margin-top:10px;background:#eff7fa;border-radius:16px;padding:15px;border:1px solid #dce8ee}
+.etContrast p{color:#405a6b;margin:7px 0;font-size:14px}
+.etContrast b{color:#0c7198}
+.etActivity{max-width:760px;margin:13px auto 18px;padding:20px;background:#f7fafc;border:1px solid #dce8ee;border-radius:19px}
+.etActivity>small,.etActivity .etTestQ>small{letter-spacing:.07em;text-transform:uppercase;color:#58758a;font-weight:800;font-size:12px}
+.etActivity h4,.etTestQ h4{font-size:clamp(22px,4vw,32px);line-height:1.3;margin:12px 0;font-weight:850;color:#183b4f}
+.etActions{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin:13px 0}
+.etActivity input,.etActivity textarea{width:100%;border:2px solid #d1dee8;border-radius:12px;background:white;color:#152f42;padding:12px 14px;min-width:0;font:inherit;font-size:17px}
+.etActivity textarea{resize:vertical;min-height:70px}
+.etActivity input:focus,.etActivity textarea:focus{outline:3px solid #c5ebf0;border-color:#0b7285}
+.etActivity button.etActive{border-color:#0a7289;background:#e5f3f7}
+.etActivity textarea.etPencilLines{min-height:155px;line-height:2.2rem;background-image:repeating-linear-gradient(to bottom,transparent 0,transparent calc(2.2rem - 1px),#d5e3e9 calc(2.2rem - 1px),#d5e3e9 2.2rem)}
+.etModel{color:#07728c;font-size:27px;font-weight:850;min-height:25px}
+.etActivity .feedback{margin:10px 0 0}
+.etTestQ label{display:block;margin:9px 0 5px;font-weight:700;color:#476273}
+.etTestHistory{background:#f2f8fb;border:1px solid #dbe9ef;border-radius:15px;padding:14px 16px;color:#3a6177;margin-top:16px}
+.etTestHistory>strong{display:block;color:#1d435a}
+.etTestHistory p{margin:7px 0}
+.etTestHistory small{color:#607888}
+.etResult>strong{font-size:48px;line-height:1.2;color:#0d7661}
+.etReviewRows{display:grid;gap:9px;margin:15px 0}
+.etReviewRows>div{display:grid;gap:3px;padding:11px 13px;background:#f3fbf5;border:1px solid #c4e6d1;border-radius:12px}
+.etReviewRows>div.is-wrong{background:#fff7e9;border-color:#ead3a2}
+.etReviewRows span{color:#476273}
+.etBuildChoices{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin:16px 0}
+.etBuildChoices label{display:grid;gap:5px;font-size:13px;color:#49687a;font-weight:750}
+.etBuildChoices select{min-width:0;background:white;border:1px solid #cad9e3;border-radius:12px;padding:11px 12px;color:#183a50}
+.etBridges{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin:16px 0}
+.etBridges>div{display:grid;gap:8px;border:1px solid #dce6eb;background:#f7fafc;border-radius:14px;padding:15px}
+.etBridges span{font-size:11px;letter-spacing:.06em;font-weight:850;color:#247c88}
+.etBridges b{color:#14526d;font-size:17px}
+.etBridges small{color:#607686}
+.etPrior{margin-top:20px;border-top:1px solid #dce8ed;padding-top:16px}
+.etPrior p{color:#5d7585}
+.etPrior button{margin:0 8px 9px 0}
+@media(max-width:730px){.etTerms{grid-template-columns:1fr}.etChoices{grid-template-columns:1fr}.etBridges{grid-template-columns:1fr}.etTimeMap{padding:12px}.etTimeCards{gap:7px}.etTimeCard{min-height:172px;padding:16px 7px 12px;border-radius:15px}.etTimeIcon{font-size:24px}.etTimeCard strong{font-size:19px}.etTimeCard>span:not(.etTimeIcon){font-size:17px}.etTimeCard small{font-size:14px}.etBuildChoices{grid-template-columns:1fr 1fr}}
+@media(max-width:430px){.etIntro{padding:17px}.etActivity{padding:14px}.etExamples>div{padding:13px 10px}.etTimeCard{min-height:150px}.etTimeCard em{font-size:10px}.etBuildChoices{grid-template-columns:1fr}.etTable td{padding:10px 8px}}
+@media(prefers-reduced-motion:reduce){.etTimeCard{transition:none}.etTimeCard:hover{transform:none}}
