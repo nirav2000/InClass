@@ -159,7 +159,7 @@ function renderEtre(){
   el("etChooseCue").textContent="Which verb goes with "+f.pronoun+"?";
   const wrong=["suis","es","est","sommes","êtes","sont"].filter(x=>x!==f.verb);
   const opts=mix([f.verb,...mix(wrong).slice(0,3)]);
-  if((f.verb==="es"||f.verb==="est")&&!opts.includes(f.verb==="es"?"est":"es"))opts[1]=f.verb==="es"?"est":"es";
+  if((f.verb==="es"||f.verb==="est")&&!opts.includes(f.verb==="es"?"est":"es"))opts[opts.findIndex(x=>x!==f.verb)]=f.verb==="es"?"est":"es";
   el("etChooseOptions").innerHTML=mix(opts).map(x=>'<button type="button" class="secondary" data-et-option="'+esc(x)+'">'+esc(x)+'</button>').join("");
   el("etChooseFeedback").textContent="";
   el("etChooseOptions").querySelectorAll("[data-et-option]").forEach(b=>{
