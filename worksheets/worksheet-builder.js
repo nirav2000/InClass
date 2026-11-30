@@ -15,6 +15,7 @@ const connections={
  "2026-10-05-french-opinions":{backward:"Recycle the animals from Week 1 and move from un chien (one dog) to les chiens (dogs in general).",forward:"Opinion phrases will later combine with new verb forms and reasons.",crossTopic:"Connect French pronunciation, plural nouns, connectors and handwritten sentences."},
  "2026-10-05-french-opinions-v2":{backward:"Start from Week 1 pet vocabulary; use familiar animal nouns in a new pattern.",forward:"Speaking and transforming sentence patterns helps with unseen writing later.",crossTopic:"Hear, say, understand, transform, read and write the same idea."},
  "2026-11-02-french-avoir":{backward:"Reuse Week 1 pet words while you practise all six forms of avoir.",forward:"Avoir is a verb used to build many more sentences in other tenses and topics.",crossTopic:"Hear the phrase, spot the pronoun, choose the form and write it accurately."},
+ "2026-11-30-french-etre":{backward:"Use earlier avoir, animals and colours: J’ai un chat noir (I have a black cat) versus Le chat est noir (The cat is black).",forward:"Être is a building block for describing people and things and later expressing different tenses.",crossTopic:"Combine pronunciation, conjugation, pet vocabulary, adjective agreement and original sentences."},
  "2026-11-09-french-spider-alphabet":{backward:"Retrieve pets, colours, opinions and avoir from all prior French lessons.",forward:"Use the spider diagram and French letter names to prepare for the upcoming unit assessments.",crossTopic:"Combine alphabet sounds, accurate spelling, grammar and original pet sentences."}
 };
 function build(w){
@@ -146,6 +147,50 @@ function build(w){
     Q("Translate: We have a rabbit.","Nous avons un lapin.","transfer",2),
     Q("Change 'J'ai une souris' to 'They have a mouse' (mixed group).","Ils ont une souris.","transfer",2),
     Q("Write a new French sentence using a different subject and pet.","Accept correct pronoun + avoir form + article + pet noun.","transfer",2)
+   ])
+  ];
+ } else if(w.id==="2026-11-30-french-etre"){
+  focus="Understand what être means, learn the eight printed forms, and translate accurately in both directions.";
+  school="Monsieur Bloom's school homework: learn être (to be) from the eight-row reference sheet. The Friday 4 December 2026 test will contain EXACTLY FIVE English-to-French and FIVE French-to-English questions (ten in total). Teams due 08:30. Actual test questions were not supplied.";
+  note="The ten test prompts below were created by InClass to rehearse the stated 5+5 format; they are NOT teacher-provided questions. Cover the word bank before independent recall. Optional extensions are not part of the ten marks.";
+  concepts=[
+   T("Verb","A word expressing doing, having or being. Être means to be."),
+   T("Infinitive","The dictionary or naming form: être = to be."),
+   T("Pronoun and subject","The subject is whom a sentence describes. Pronouns such as je, tu, il and nous stand for people."),
+   T("Verb form","A version of the same verb that matches the subject: suis, es, est, sommes, êtes, sont."),
+   T("Conjugation","Choosing a form to match who is described and which tense you need."),
+   T("Present tense","Used for now or something generally true. Past and future describe different times.")
+  ];
+  guide=[
+   study("English gives the idea","I am / you are / he is are three forms of one verb. French: je suis / tu es / il est."),
+   study("School’s eight printed entries","je suis = I am; tu es = you are (one person); il est = he is; elle est = she is; nous sommes = we are; vous êtes = you are (group); ils sont = they are (boys); elles sont = they are (girls)."),
+   study("Listen before you write","Ask an adult to say the French forms. Repeat each one, then cover this table. Note the accent in êtes and the different spelling of es versus est."),
+   study("Simple time comparison","Past: I was = j'étais. Present: I am = je suis. Future: I will be = je serai. Only the present is required.")
+  ];
+  const partA=[
+   ["1. Translate: I am.","je suis"],["2. Translate: You are (one person).","tu es"],
+   ["3. Translate: She is.","elle est"],["4. Translate: We are.","nous sommes"],
+   ["5. Translate: You are (more than one person).","vous êtes"]
+  ];
+  const partB=[
+   ["6. Translate: il est","he is"],["7. Translate: ils sont","they are (boys, but plain 'they are' is correct)"],
+   ["8. Translate: elles sont","they are (girls, but plain 'they are' is correct)"],
+   ["9. Translate: tu es","you are"],["10. Translate: je suis","I am"]
+  ];
+  sections=[
+   S("School-style Part A · 5 English → French","required",partA.map(x=>Q(x[0],x[1],"recall",1)),"Cover the study guide first. InClass revision prompts, not the actual test.",true),
+   S("School-style Part B · 5 French → English","required",partB.map(x=>Q(x[0],x[1],"recall",1)),"English 'they are' can translate either ils sont or elles sont, as the French pronoun supplies the distinction.",true),
+   S("Explain the concept, not just an answer","understanding",[
+    Q("What is a verb form? Why does English use I am but he is?","Two versions of the verb to be; the subject changes, so the form changes.","concept",3),
+    Q("What is the infinitive of je suis? What does infinitive mean?","Être; the dictionary form, before choosing a particular person or tense.","concept",2),
+    Q("Why is tu es spelt differently from elle est?","They sound alike, but the pronoun determines the correct verb form and spelling.","concept",2),
+    Q("What is present tense? Give a past and future comparison.","Present means now or generally true. Je suis / j'étais / je serai are examples.","concept",2),
+    Q("Explain J'ai un chien noir and Le chien est noir.","J'ai uses avoir (have); est uses être (be). Both reuse earlier dog/colour vocabulary.","concept",3)
+   ]),
+   S("Use previous lessons in new sentences · OPTIONAL","extension",[
+    Q("Using the pets and colour lesson: write 'The dog is black' in French.","Le chien est noir.","transfer",2),
+    Q("Change La souris est petite to 'The mice are small'. Explain what changes.","Les souris sont petites: plural subject, sont and adjective -s.","transfer",3),
+    Q("Make three new French sentences: one using avoir, one using être, one giving an opinion.","Example: J'ai un chat. Le chat est mignon. J'aime les chats. Accept new accurate connected phrases.","transfer",4)
    ])
   ];
  } else if(w.id==="2026-11-09-french-spider-alphabet"){
