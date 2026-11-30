@@ -1,0 +1,31 @@
+name: Verify Year 5 French etre homework
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'data/2026-11-30-french-etre.js'
+      - 'french-etre.js'
+      - 'french-etre.css'
+      - 'tests/etre-lesson.test.cjs'
+      - 'worksheets/worksheet-builder.js'
+      - '.github/workflows/test-etre-lesson.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  etre-test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Verify lesson structure and translation marking
+        run: |
+          node --check data/2026-11-30-french-etre.js
+          node --check french-etre.js
+          node --check tests/etre-lesson.test.cjs
+          node tests/etre-lesson.test.cjs
