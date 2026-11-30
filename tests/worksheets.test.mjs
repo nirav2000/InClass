@@ -18,10 +18,29 @@ function load(){
  return {packs:window.INCLASS_WEEKS,api:window.InClassWorksheets};
 }
 const {packs,api}=load();
+test("New être paper pack preserves school directions, all eight forms and five questions each way",()=>{
+ const w=packs.find(x=>x.etreHomework);
+ assert.ok(w,"The latest être pack must be registered");
+ assert.equal(w.forms.length,8);
+ assert.equal(w.forms.map(x=>x.fr).join("|"),"je suis|tu es|il est|elle est|nous sommes|vous êtes|ils sont|elles sont");
+ assert.match(w.schoolTask.test,/five English-to-French, five French-to-English/i);
+ assert.equal(w.dueAt,"2026-12-04T08:30:00Z");
+ const p=api.build(w);
+ assert.deepEqual(Array.from(api.audit(p)),[]);
+ const school=p.sections.filter(x=>x.tier==="required");
+ assert.equal(school.length,2);
+ assert.equal(school[0].questions.length,5);
+ assert.equal(school[1].questions.length,5);
+ assert.match(p.school,/Friday 4 December 2026/);
+ assert.match(p.school,/FIVE English-to-French/i);
+ assert.ok(p.sections.some(x=>x.tier==="understanding"&&x.questions.length>=3));
+ assert.ok(p.sections.some(x=>x.tier==="extension"&&x.questions.length>=2));
+});
+
 
 test("Every loaded lesson version has an individually curated worksheet and answer key",()=>{
  assert.ok(packs.length>=8,"Historical lessons must not be removed");
- assert.equal(new Set(packs.map(w=>w.id)).size,8);
+ assert.equal(new Set(packs.map(w=>w.id)).size,9);
  for(const lesson of packs){
    const worksheet=api.build(lesson);
    assert.ok(worksheet,lesson.id+" needs a curated paper worksheet");
