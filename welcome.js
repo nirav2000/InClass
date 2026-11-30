@@ -136,11 +136,11 @@
       localStorage.setItem("inclass:learner",name);
     }
   }
-  function launchPack(id,learnerName){
+  function launchPack(id,learnerName,skipRecorder){
     const pack=WEEKS.find(w=>w.id===id);
     // This is directly called by the learner's homework-card button.
     // A browser screen-sharing prompt requires this original tap.
-    window.InClassSessionRecorder?.beginLesson({subject:pack?.subject, week:pack?.id});
+    if(!skipRecorder)window.InClassSessionRecorder?.beginLesson({subject:pack?.subject, week:pack?.id});
     selectLearner(learnerName);
     if(pack){
       $("#subjectSelect").value=pack.subject;
@@ -194,5 +194,12 @@
     $("#homeButton").onclick=showHome;
     const label=$("#inclassReleaseLabel");if(label)label.textContent="v"+String(window.INCLASS_CONFIG?.release||"unknown");
     renderRole(s.role);
+    // A direct homework link opens the requested pack without claiming a
+    // screen recorder permission was granted by a page-load gesture.
+    const requested=new URLSearchParams(window.location.search).get("lesson");
+    if(requested && WEEKS.some(pack=>pack.id===requested)){
+      const learner=s.role==="learner"?s.displayName:(children()[0]?.name||"Sai");
+      launchPack(requested,learner,true);
+    }
   });
 })();
