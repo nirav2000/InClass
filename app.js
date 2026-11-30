@@ -232,6 +232,19 @@ function renderProgress(){
       '<p>Due Friday 13 November at 08:30. Complete the spider diagram stuck in the French exercise book; revise the French alphabet sheet. The following two French lessons will include end-of-unit tests.</p>'+
       '<p><strong>Source versus practice:</strong> The printed diagram visibly gives j’aime, un chien, rouge, petit and intelligent. Other suggested French words come from earlier InClass packs or are labelled extra study support. The alphabet sheet and official test questions were not supplied.</p>'+
       '<p><strong>Submission:</strong> Checking off paper tasks in InClass does not mark the homework handed in on Teams. A separate optional diagnostic test is provided, not a school-issued test.</p>';
+  } else if(state.week.etreHomework){
+    var heard=Object.keys(p.etreHeard||{}).length;
+    var best=p.etreBestTest||0;
+    var written=p.etreSpellingCorrect||0;
+    pct=Math.max(Math.round(best/10*100),Math.round((Math.min(heard/8,1)+Math.min(written/8,1)+Math.min(best/10,1))/3*100));
+    stats=[
+      ["Forms heard",heard+"/8"],
+      ["Spelling practice",written+"/"+(p.etreSpellingAttempts||0)],
+      ["Understanding",Object.keys(p.etreConceptMastery||{}).length+"/5"],
+      ["Best 10-question test",Number.isInteger(p.etreBestTest)?p.etreBestTest+"/10":"—"],
+      ["Tests taken",p.etreTestsCompleted||0],
+      ["Unseen sentences",(p.etreTransferCorrect||0)+"/"+(p.etreTransferAttempts||0)]
+    ];
   } else if(state.week.avoirHomework){
     var seen=Object.keys(p.avoirHeard||{}).length;
     var spell=Math.min((p.spellCorrect||0)/6,1);
@@ -295,6 +308,12 @@ function renderSourceNote(){
       '<strong>School homework retained</strong>'+
       '<p>The Year 5 spelling list, plural rule, irregular-plural warm-up and the stated 12-question test structure remain the required path. The supplied slide leaves the test date blank and says next week\'s rule is <em>Double consonants</em>.</p>'+
       '<p><strong>Understanding layer:</strong> clickable grammar terms, visual examples and learner-friendly definitions sit behind the homework rather than replacing it.</p>';
+  } else if(state.week.etreHomework){
+    $("#sourceNote").innerHTML=
+      '<strong>30 November French homework · Monsieur Bloom</strong>'+
+      '<p><strong>School task:</strong> Learn all eight listed forms of être. Friday 4 December 2026 test has ten questions: five English→French and five French→English. Teams due 08:30; multiple submissions allowed.</p>'+
+      '<p><strong>InClass support:</strong> First-principles explanation, dark tense comparison, pronunciation, spelling and a ten-question mock with the exact direction split. Our questions are not the teacher’s actual test.</p>'+
+      '<p><strong>Optional:</strong> Connect être to earlier avoir, pets, opinions and adjective agreement. A separate printable worksheet and parent key are available.</p>';
   } else if(state.week.avoirHomework){
     $("#sourceNote").innerHTML=
       '<strong>School instructions preserved · Monsieur Bloom</strong>'+
