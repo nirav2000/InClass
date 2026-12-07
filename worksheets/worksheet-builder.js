@@ -15,6 +15,7 @@ const connections={
  "2026-10-05-french-opinions":{backward:"Recycle the animals from Week 1 and move from un chien (one dog) to les chiens (dogs in general).",forward:"Opinion phrases will later combine with new verb forms and reasons.",crossTopic:"Connect French pronunciation, plural nouns, connectors and handwritten sentences."},
  "2026-10-05-french-opinions-v2":{backward:"Start from Week 1 pet vocabulary; use familiar animal nouns in a new pattern.",forward:"Speaking and transforming sentence patterns helps with unseen writing later.",crossTopic:"Hear, say, understand, transform, read and write the same idea."},
  "2026-11-02-french-avoir":{backward:"Reuse Week 1 pet words while you practise all six forms of avoir.",forward:"Avoir is a verb used to build many more sentences in other tenses and topics.",crossTopic:"Hear the phrase, spot the pronoun, choose the form and write it accurately."},
+ "2026-12-07-french-avoir-etre":{backward:"Revisit the avoir and être conjugations taught in November, together with animals and descriptions from September.",forward:"Choosing a verb by its meaning prepares Sai to build unfamiliar sentences and compare present with future tenses.",crossTopic:"Listen to French pronunciation, interpret sentence meanings, match subject pronouns, and practise accurate written forms."},
  "2026-11-30-french-etre":{backward:"Use earlier avoir, animals and colours: J’ai un chat noir (I have a black cat) versus Le chat est noir (The cat is black).",forward:"Être is a building block for describing people and things and later expressing different tenses.",crossTopic:"Combine pronunciation, conjugation, pet vocabulary, adjective agreement and original sentences."},
  "2026-11-09-french-spider-alphabet":{backward:"Retrieve pets, colours, opinions and avoir from all prior French lessons.",forward:"Use the spider diagram and French letter names to prepare for the upcoming unit assessments.",crossTopic:"Combine alphabet sounds, accurate spelling, grammar and original pet sentences."}
 };
@@ -148,6 +149,49 @@ function build(w){
     Q("Change 'J'ai une souris' to 'They have a mouse' (mixed group).","Ils ont une souris.","transfer",2),
     Q("Write a new French sentence using a different subject and pet.","Accept correct pronoun + avoir form + article + pet noun.","transfer",2)
    ])
+  ];
+ } else if(w.id==="2026-12-07-french-avoir-etre"){
+  focus="Complete the seven original workbook blanks by choosing avoir (have) or être (be) and matching each verb to its subject.";
+  school="Monsieur Bloom's 7 December French prep: COMPLETE the ORIGINAL sheet stuck in the SCHOOL EXERCISE BOOK. For seven sentences, choose the present-tense verb avoir (to have) or être (to be) by meaning, then choose the correct verb form for the pronoun. The sheet's conjugation tables may be used. Due Friday 11 December 2026 at 08:30 on Teams. InClass practice or printing does not hand in or complete the original book sheet.";
+  note="The seven numbered questions exactly follow the teacher's worksheet. This printable is an additional practice/review copy, not the exercise-book original. The source screenshot was provided by the parent, and Teams shows Not handed in at capture. Do not mark Teams as submitted through InClass.";
+  concepts=[
+   T("Avoir (to have)","Use to talk about something someone has or a family relationship: Elle a un chien; elle a une sœur."),
+   T("Être (to be)","Use to describe what someone is or is like: Je suis amusant; tu es intelligent."),
+   T("Subject and pronoun","The subject is who the sentence is about; je, tu, il, elle, nous and ils are pronouns referring to subjects."),
+   T("Form and conjugation","The form of a verb must match its subject: je suis / nous sommes; elle a / nous avons."),
+   T("Present tense","Used for now or generally true. Past and future describe other times; this school sheet is present tense."),
+   T("Adjective versus noun","An adjective describes (sportifs, intelligent); a noun names someone or something (chien, soeur). The word class alone is not a foolproof verb-selection rule.")
+  ];
+  guide=[
+   study("Two-decision method","1. Translate the sentence meaning: does it say HAVE, or does it say BE? 2. Look at the subject, then choose its form from the correct verb table. Never guess only from whether a noun follows."),
+   study("School reference: avoir","J'ai = I have · tu as = you have · il/elle a = he/she has · nous avons = we have · vous avez = you have · ils/elles ont = they have."),
+   study("School reference: être","je suis = I am · tu es = you are · il/elle est = he/she is · nous sommes = we are · vous êtes = you are · ils/elles sont = they are."),
+   study("Model beyond the school seven","Tu ___ un chat. 'You have a cat' uses avoir, with tu → as. Tu ___ content. 'You are happy' uses être, with tu → es."),
+   study("Important exception to shortcuts","A noun after the blank does not always mean avoir: Elle est professeur = She is a teacher. Always understand the sentence first."),
+   study("Accents and meanings","The original sheet prints une soeur. Standard French can also write une sœur; this variation is not relevant to the verb blank. Accents on être forms do matter: vous êtes.")
+  ];
+  sections=[
+   S("Original school worksheet · seven verb blanks","required",w.questions.map(x=>
+    Q(x.n+". "+x.before+" ______ "+x.after,x.answer,"recall",1,{sourceQuestion:x.n,subject:x.pronoun,verb:x.verb,explanation:x.reason})
+   ),"Complete the ORIGINAL sheet in the French exercise book. You may use the teacher's tables while choosing these exact seven missing forms.",true),
+   S("Explain WHY each verb fits","understanding",[
+    Q("Why do 'Elle a un chien' and 'Tu es intelligent' use different verbs?",
+      "The first says what she HAS (avoir); the second describes what you ARE (être). The subject then chooses a or es.","concept",3),
+    Q("Compare 'Elle a un chien' with 'Nous avons un oiseau'. What changes and what stays the same?",
+      "Both use avoir (have). Changing the subject from elle to nous changes the form a to avons.","concept",3),
+    Q("Why can you NOT choose avoir whenever a noun follows the gap? Give a counterexample.",
+      "A noun can describe identity with être: Elle est professeur means she is a teacher. Decide from meaning first.","concept",3),
+    Q("Explain 'pronoun', 'form' and 'present tense' using one of the original seven sentences.",
+      "A pronoun names who (e.g. ils); a form matches that pronoun (sont); present means now or generally true.","concept",3)
+   ],"Adult: assess the reason separately from recalling the right form. Record any hints needed."),
+   S("Connect previous lessons in NEW situations (optional)","extension",[
+    Q("I have a black dog. The dog is black. Write both sentences in French.",
+      "J'ai un chien noir. Le chien est noir. Use avoir for possession and être for the description.","transfer",3),
+    Q("Change 'Elle a un chien' so it means 'They have a dog' (mixed group). Which word must change?",
+      "Ils ont un chien. Elle→ils and a→ont; the rest stays the same.","transfer",3),
+    Q("Create three new linked French sentences: something someone HAS, what it IS like, and an opinion.",
+      "Accept a correct original trio, e.g. J'ai un chat. Le chat est petit. J'aime les chats. Adult reviews grammar and meaning.","transfer",4)
+   ],"Optional work connecting animals, adjectives and opinions; not part of the school seven.")
   ];
  } else if(w.id==="2026-11-30-french-etre"){
   focus="Understand what être means, learn the eight printed forms, and translate accurately in both directions.";
