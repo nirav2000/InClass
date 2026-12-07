@@ -9,6 +9,9 @@ on:
       - 'tests/worksheets.test.mjs'
       - 'tests/worksheets-browser.test.mjs'
       - 'tests/etre-lesson.test.cjs'
+      - 'tests/avoir-etre-dec7.test.cjs'
+      - 'french-avoir-etre.js'
+      - 'french-avoir-etre.css'
       - 'tests/english-floss.test.mjs'
       - 'french-etre.js'
       - 'french-etre.css'
@@ -45,5 +48,5 @@ jobs:
           retention-days: 30
       - name: Existing lesson and PWA regressions
         run: |
-          node --test tests/english-floss.test.mjs tests/french-spider-alphabet.test.mjs tests/avoir-concepts.test.cjs tests/etre-lesson.test.cjs
+          node --test tests/english-floss.test.mjs tests/french-spider-alphabet.test.mjs tests/avoir-concepts.test.cjs tests/etre-lesson.test.cjs tests/avoir-etre-dec7.test.cjs
           node tests/pwa-assets.test.mjs
