@@ -232,6 +232,21 @@ function renderProgress(){
       '<p>Due Friday 13 November at 08:30. Complete the spider diagram stuck in the French exercise book; revise the French alphabet sheet. The following two French lessons will include end-of-unit tests.</p>'+
       '<p><strong>Source versus practice:</strong> The printed diagram visibly gives j’aime, un chien, rouge, petit and intelligent. Other suggested French words come from earlier InClass packs or are labelled extra study support. The alphabet sheet and official test questions were not supplied.</p>'+
       '<p><strong>Submission:</strong> Checking off paper tasks in InClass does not mark the homework handed in on Teams. A separate optional diagnostic test is provided, not a school-issued test.</p>';
+  } else if(state.week.avoirEtreHomework){
+    var schoolRuns=p.aeSchoolHistory||[];
+    var latest=schoolRuns[schoolRuns.length-1];
+    var understood=Object.keys(p.aeConceptMastery||{}).length;
+    var schoolBest=typeof p.aeBestScore==="number"?p.aeBestScore:0;
+    // A completed in-book task and demonstrated recall are different evidence.
+    pct=Math.round((schoolBest/7*0.75+Number(!!p.aeBookCompleted)*0.25)*100);
+    stats=[
+      ["Original school sheet",p.aeBookCompleted?"Completed in book":"Not marked complete"],
+      ["Latest school practice",latest?latest.score+"/7":"Not attempted"],
+      ["Best school practice",schoolRuns.length?schoolBest+"/7":"—"],
+      ["Concept understanding",understood+"/5"],
+      ["Independent transfer",(p.aeTransferCorrect||0)+"/"+(p.aeTransferAttempts||0)],
+      ["Practice attempts",schoolRuns.length]
+    ];
   } else if(state.week.etreHomework){
     var heard=Object.keys(p.etreHeard||{}).length;
     var best=p.etreBestTest||0;
@@ -308,6 +323,12 @@ function renderSourceNote(){
       '<strong>School homework retained</strong>'+
       '<p>The Year 5 spelling list, plural rule, irregular-plural warm-up and the stated 12-question test structure remain the required path. The supplied slide leaves the test date blank and says next week\'s rule is <em>Double consonants</em>.</p>'+
       '<p><strong>Understanding layer:</strong> clickable grammar terms, visual examples and learner-friendly definitions sit behind the homework rather than replacing it.</p>';
+  } else if(state.week.avoirEtreHomework){
+    $("#sourceNote").innerHTML=
+      '<strong>French Prep (7.12.26) · Monsieur Bloom</strong>'+
+      '<p><strong>School task:</strong> Fill seven original sentence blanks with the correct form of avoir or être. First decide which verb matches the meaning, then conjugate it for the pronoun. The reference tables are allowed.</p>'+
+      '<p><strong>Due:</strong> Friday 11 December 2026 at 08:30 on Teams. Complete the original sheet stuck in the exercise book. Interactive work here does not submit the school assignment.</p>'+
+      '<p><strong>InClass teaching:</strong> Explanation, audio, comparison of tenses, separate conceptual questions, the exact seven teacher questions, paper worksheet and optional animal-based transfer.</p>';
   } else if(state.week.etreHomework){
     $("#sourceNote").innerHTML=
       '<strong>30 November French homework · Monsieur Bloom</strong>'+
