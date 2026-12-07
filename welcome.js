@@ -27,6 +27,9 @@
       const m=[Math.min((p.ruleCorrect||0)/4,1),Math.min((p.spellCorrect||0)/8,1),Math.min((p.meaningCorrect||0)/6,1),Math.min((p.sentencesGood||0)/4,1),Math.min((p.testsCompleted||0),1)];
       return Math.round(m.reduce((a,b)=>a+b,0)/m.length*100);
     }
+    if(pack.avoirEtreHomework){
+      return Math.round(((p.aeBestScore||0)/7*0.75+Number(!!p.aeBookCompleted)*0.25)*100);
+    }
     if(pack.etreHomework){
       const heard=Object.keys(p.etreHeard||{}).length;
       return Math.max(Math.round((p.etreBestTest||0)/10*100),
