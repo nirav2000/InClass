@@ -1,0 +1,98 @@
+/* InClass: 7 December 2026 French avoir / etre worksheet.
+   Entire scope is .ae-*; prior lessons remain unchanged. */
+.aeIntro{border:1px solid #c9dfeb;background:linear-gradient(135deg,#e9f8f5,#eff5ff);border-radius:23px;padding:22px;margin:16px 0;color:#23475a}
+.aeIntro h3{font-size:clamp(25px,4.4vw,35px);line-height:1.12;color:#153a52;margin:6px 0 9px}
+.aeIntro p{line-height:1.55;margin:10px 0}
+.aeIntro details{margin-top:13px;border-top:1px solid #d2e5eb;padding-top:11px}
+.aeIntro summary{font-weight:800;cursor:pointer}
+.aeIntro details small{color:#586d80}
+.aeDetails{display:flex;flex-wrap:wrap;gap:9px;margin:16px 0}
+.aeDetails span{background:#fff;border:1px solid #bddbe7;border-radius:30px;font-size:13px;font-weight:800;color:#24506b;padding:8px 12px}
+.aeTwoSteps{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;margin:16px 0}
+.aeTwoSteps>div{background:#f7fbfc;border:1px solid #dce8ed;border-radius:17px;padding:16px 18px}
+.aeStepNumber{display:inline-grid;place-items:center;width:29px;height:29px;background:#167f94;color:white;border-radius:50%;font-weight:850;margin-right:9px}
+.aeTwoSteps strong{font-size:17px;color:#18495e}
+.aeTwoSteps p{margin:9px 0 0;line-height:1.55;color:#4b6573}
+.aeWorked{background:#ebf7f2;border-left:4px solid #2e9d73;border-radius:0 15px 15px 0;padding:16px;margin:16px 0}
+.aeWorked strong{color:#145a43}
+.aeWorked p{margin:8px 0;line-height:1.55}
+.aeCaution{background:#fff7e8;border:1px solid #ebd3a1;padding:15px;border-radius:14px;line-height:1.55;color:#604722}
+.aeReferences{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:15px;margin:16px 0}
+.aeRefCol{background:#f8fbfc;border:1px solid #d9e8ed;border-radius:18px;padding:16px;display:grid;gap:8px}
+.aeRefCol>strong{color:#076e85;font-size:23px}
+.aeRefCol>span{margin-top:-10px;font-size:13px;color:#587485}
+.aeForm{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:10px 11px;border:1px solid #e0ebee;border-radius:11px;background:#fff}
+.aeForm>span{color:#1d455b;font-weight:750;font-size:clamp(15px,2.1vw,18px)}
+.aeAudio{flex:none;border:1px solid #badce8;border-radius:9px;background:#e9f6fa;padding:8px 11px;font-size:15px}
+.aeAudio:focus-visible{outline:3px solid #1d8eae;outline-offset:2px}
+.aeSoundNotes{margin:15px 0;padding:14px 16px;border-radius:14px;background:#edf6fa;color:#355b6d;line-height:1.6}
+.aeGlossary{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px;margin:15px 0}
+.aeGlossary details{background:#f8fbfc;border:1px solid #deeaee;border-radius:12px;padding:13px 15px}
+.aeGlossary summary{color:#1e5568;font-weight:850;cursor:pointer}
+.aeGlossary p{font-size:14px;margin:9px 0 2px;color:#465e70;line-height:1.55}
+.aeTimeline{background:#070c0a;color:#f5f9f7;border-radius:24px;border:1px solid #333c37;padding:16px;margin:16px 0}
+.aeTimelineCards{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
+.aeTenseCard{display:flex;flex-direction:column;align-items:center;gap:8px;background:#262626;color:#fff;border:1px solid #2d3330;border-radius:19px;padding:18px 9px;min-height:246px;text-align:center;transition:transform .18s,border-color .18s}
+.aeTenseCard.aeCurrent{background:#001810;border-color:#073c2a}
+.aeTenseCard.aeSelected{box-shadow:inset 0 0 0 1px #22865b}
+.aeTenseCard:focus-visible{outline:3px solid #23be87;outline-offset:3px}
+.aeTenseCard:hover{border-color:#4e7c65;transform:translateY(-2px)}
+.aeTenseIcon{font-size:26px;line-height:1;color:#b4bbb7}
+.aeCurrent .aeTenseIcon{color:#17bd7b}
+.aeTenseCard strong{font-size:clamp(18px,2.8vw,27px)}
+.aeTenseCard>span:not(.aeTenseIcon){font-size:clamp(15px,2vw,20px)}
+.aeTenseCard small{font-size:clamp(14px,2vw,18px);color:#adbcb4}
+.aeTimeNote{line-height:1.55;color:#e3ece6;padding:13px 2px 5px;margin:13px 0 0;border-top:1px solid #37433b}
+.aeTimeSmall{color:#b9cbc0;font-size:13px;margin:5px 0;line-height:1.55}
+.aeCheckHead{border-top:1px solid #dce8ee;margin:21px 0 10px;padding-top:15px;display:flex;justify-content:space-between;gap:10px;align-items:center;flex-wrap:wrap}
+.aeCheckHead strong{font-size:18px}
+.aeCheckHead span{font-size:12px;color:#07734f;background:#e5f6ed;border-radius:999px;padding:6px 11px;font-weight:800}
+.aeConcept{background:#f8fbfc;border:1px solid #dce7ed;border-radius:16px;padding:16px;margin:11px 0}
+.aeConcept>strong{font-size:16px;color:#183c53}
+.aeChoices{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0}
+.aeConcept .aeChoices button{flex:1 1 155px;text-align:left;white-space:normal}
+.aeChoices button.aeCorrect{border-color:#30a875;background:#e8f9ef}
+.aeConcept .feedback{margin:10px 0 0;line-height:1.45}
+.aeModeBar{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:12px 0}
+.aeModeBar .aeActive{background:#e8f7f6;border:2px solid #169084}
+.aePencilInfo{width:100%;color:#476170;background:#eff8fb;padding:12px 14px;border-radius:12px;font-size:14px}
+.aeSchoolRows{display:grid;gap:12px;margin:16px 0}
+.aeSchoolRow{display:grid;grid-template-columns:32px minmax(0,1fr);gap:4px 10px;align-items:baseline;border:1px solid #dce8ed;background:#fbfdfe;padding:14px 16px;border-radius:14px}
+.aeSchoolRow>.aeIndex{font-weight:900;font-size:18px;color:#235879}
+.aeSchoolRow label{font-size:clamp(16px,2.4vw,20px);line-height:1.85;font-weight:650;color:#243f51;min-width:0;display:block}
+.aeSchoolRow input{width:clamp(95px,23vw,180px);min-width:0;font-size:18px;border:0;border-bottom:2px solid #7492a1;background:#f4f9fc;color:#153c55;padding:6px 8px;margin:0 5px;border-radius:0;vertical-align:baseline}
+.aeSchoolRow input:focus{outline:2px solid #53afc1;outline-offset:2px}
+.aeItemFeedback{grid-column:2;font-size:14px;line-height:1.45}
+.aeItemFeedback:empty{display:none}
+.aeItemFeedback.aeCorrectFeedback{color:#187452}
+.aeItemFeedback.aeWrongFeedback{color:#96592a}
+.aeSchoolActions{display:flex;flex-wrap:wrap;gap:10px;margin:17px 0}
+.aeScore{font-size:36px;color:#10734d;font-weight:900}
+.aeSchoolResult{line-height:1.5}
+.aeSchoolResult:not(:empty){background:#e9f7ef;padding:15px;border-radius:13px;margin:12px 0}
+.aeSchoolReminder{background:#fff7e9;color:#694d23;padding:15px;border:1px solid #ead4a8;border-radius:14px;margin-top:20px}
+.aeBookCheck{display:flex;align-items:flex-start;gap:10px;margin:14px 0;font-size:14px;color:#465c69}
+.aeBookCheck input{margin-top:4px;width:18px;height:18px}
+.aeTranscription{background:#e9f6fa;padding:12px 15px;border:1px solid #bee3ed;border-radius:12px;line-height:1.5}
+.aePracticeCard{max-width:720px;background:#f8fbfc;border:1px solid #d9e7eb;border-radius:20px;padding:20px;margin:14px auto}
+.aeCaps{font-size:12px;letter-spacing:.07em;color:#537487;font-weight:850}
+.aePracticeCard h4{font-size:clamp(20px,3.4vw,31px);margin:12px 0;line-height:1.3}
+.aeActions{display:flex;flex-wrap:wrap;gap:9px;margin:12px 0}
+.aePracticeCard input,.aeSchoolRow input,#aeStoryDraft{color:#1f4257}
+.aePracticeCard input{width:100%;border:2px solid #cfdfe6;background:white;padding:13px;border-radius:12px;font-size:17px}
+.aePracticeCard input:focus{outline:3px solid #c9edf1;border-color:#198fa1}
+.aePracticeCard [data-ae-verb].aeActive{background:#e2f7f0;border:2px solid #1b9c6e}
+.aePracticeCard .feedback{margin:11px 0 0}
+.aeStories{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin:16px 0}
+.aeStories>div{display:grid;gap:8px;border:1px solid #d6e6ed;background:#f6fbfc;border-radius:15px;padding:15px}
+.aeStories small{font-size:11px;color:#407084;text-transform:uppercase;letter-spacing:.04em;font-weight:850}
+.aeStories strong{font-size:17px;color:#1c5773}
+.aeStories span{font-size:13px;color:#587488}
+#aeStoryDraft{display:block;width:100%;padding:13px;border:2px solid #cbdce5;border-radius:12px;background:#fff;font-size:16px;margin:10px 0;min-height:110px;resize:vertical}
+.aeHistory{padding:15px;border-radius:16px;border:1px solid #d7e6ee;background:#f5fafc;margin-top:18px;color:#3d6172}
+.aeHistory>strong{display:block;color:#20455c}
+.aeHistory p{margin:8px 0;font-size:14px}
+.aeHistory small{color:#5c7484}
+@media(max-width:720px){.aeTwoSteps,.aeGlossary{grid-template-columns:1fr}.aeTimeline{padding:12px}.aeTimelineCards{gap:8px}.aeTenseCard{min-height:202px;padding:15px 7px;border-radius:15px}.aeStories{grid-template-columns:1fr}.aeRefCol{padding:11px}.aeForm{padding:8px}.aeForm>span{font-size:15px}}
+@media(max-width:440px){.aeIntro{padding:17px}.aeReferences{gap:8px}.aeRefCol{padding:9px}.aeForm{gap:2px;padding:6px}.aeForm>span{font-size:13px}.aeAudio{font-size:13px;padding:5px 7px}.aeTenseCard{min-height:178px;padding:13px 4px;gap:5px}.aeTenseCard strong{font-size:17px}.aeTenseCard small{font-size:13px}.aeTenseCard>span:not(.aeTenseIcon){font-size:14px}.aeSchoolRow{padding:11px}.aeSchoolRow label{font-size:16px}.aeSchoolRow input{width:95px;font-size:16px}}
+@media(prefers-reduced-motion:reduce){.aeTenseCard{transition:none}.aeTenseCard:hover{transform:none}}
