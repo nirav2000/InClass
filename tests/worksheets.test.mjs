@@ -38,9 +38,29 @@ test("New être paper pack preserves school directions, all eight forms and five
 });
 
 
+test("December 7 French sheet preserves all seven teacher-authored items and marking keys",()=>{
+ const w=packs.find(x=>x.avoirEtreHomework);
+ assert.ok(w,"The new assignment must be registered");
+ assert.equal(w.dueAt,"2026-12-11T08:30:00Z");
+ assert.equal(w.questions.length,7);
+ assert.equal(w.questions.map(x=>x.answer).join(","),"a,a,suis,avons,a,es,sont");
+ assert.equal(w.questions.map(x=>x.before+" | "+x.after).join(" / "),"Elle | un chien. / Il | un ordinateur. / Je | amusant. / Nous | un oiseau. / Elle | une soeur. / Tu | intelligent. / Ils | sportifs.");
+ const paper=api.build(w);
+ assert.deepEqual(Array.from(api.audit(paper)),[]);
+ const school=paper.sections.filter(x=>x.tier==="required").flatMap(x=>x.questions);
+ assert.equal(school.length,7,"The teacher set exactly seven blanks");
+ for(let i=0;i<7;i++){
+  assert.ok(school[i].prompt.includes(w.questions[i].before));
+  assert.ok(school[i].prompt.includes(w.questions[i].after));
+  assert.equal(school[i].answer,w.questions[i].answer);
+ }
+ assert.match(paper.school,/ORIGINAL.*SCHOOL EXERCISE BOOK/i);
+ assert.ok(paper.sections.some(x=>x.tier==="understanding"&&x.questions.length>=3));
+ assert.ok(paper.sections.some(x=>x.tier==="extension"&&x.questions.length>=2));
+});
 test("Every loaded lesson version has an individually curated worksheet and answer key",()=>{
  assert.ok(packs.length>=8,"Historical lessons must not be removed");
- assert.equal(new Set(packs.map(w=>w.id)).size,9);
+ assert.equal(new Set(packs.map(w=>w.id)).size,10);
  for(const lesson of packs){
    const worksheet=api.build(lesson);
    assert.ok(worksheet,lesson.id+" needs a curated paper worksheet");
