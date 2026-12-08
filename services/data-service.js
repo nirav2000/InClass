@@ -41,6 +41,7 @@
     const rows=getJson(key,[]);
     rows.push(event);
     localStorage.setItem(scoped(key),JSON.stringify(rows.slice(-1000)));
+    window.dispatchEvent(new CustomEvent("inclass:attempt",{detail:event}));
     const p=provider();
     if(p&&typeof p.recordAttempt==="function")Promise.resolve(p.recordAttempt(Object.assign({userId:session().userId},event))).catch(()=>{});
   }
