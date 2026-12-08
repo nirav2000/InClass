@@ -1,3 +1,4 @@
+import {recoverSchoolEvidence} from "./recording-recovery.mjs";
 // Local-first review, explicit owner-only cloud opt-in. No microphone/transcript inference.
 const OWNER="2AJSfYdtg5URWHv7HCzpNMmKIlg2";
 const ROOT="https://inclass-recordings.nirav2000-github.workers.dev/v1/recordings/";
@@ -88,7 +89,21 @@ export function historicalEvidence(meta,attempts=[]){
  const key=a=>a.id||[a.ts,a.packId,a.activity,a.item,a.response].join("|");const seen=new Set((meta.events||[]).filter(e=>e.attempt).map(e=>key(e.attempt)));
  return attempts.filter(a=>Number.isFinite(a.ts)&&a.ts>=started&&a.ts<=end).sort((a,b)=>a.ts-b.ts).filter(a=>{const k=key(a);if(seen.has(k))return false;seen.add(k);return true}).map(attempt=>({at:attempt.ts-started,label:"Recovered marked answer from device analytics",attempt}));
 }
-function withEvidence(meta){const attempts=[...(window.InClassData?.getAttempts("Sai")||[]),...(window.InClassData?.getAttempts("sai")||[])];const extra=historicalEvidence(meta,attempts);return {...meta,events:[...(meta.events||[]),...extra].sort((a,b)=>a.at-b.at),historicalRecovered:extra.length}}
+function withEvidence(meta){
+ const attempts=[...(window.InClassData?.getAttempts("Sai")||[]),...(window.InClassData?.getAttempts("sai")||[])];
+ const extra=historicalEvidence(meta,attempts),events=[...(meta.events||[]),...extra];
+ // The historical recorder sometimes labelled a French recording as English.
+ // Look only for time-matched saved assessment evidence, without rewriting
+ // that original label or inferring any unsubmitted answers.
+ const pack=(window.WEEKS||window.INCLASS_WEEKS||[]).find(w=>w.id==="2026-12-07-french-avoir-etre");
+ const actualPack=pack||(typeof WEEKS!=="undefined"?WEEKS.find(w=>w.id==="2026-12-07-french-avoir-etre"):null);
+ const seen=new Set(),fallback=[];
+ if(actualPack)for(const learner of ["Sai","sai"]){
+  const progress=window.InClassData?.getJson("inclass:"+actualPack.id+":"+learner,{})||{};
+  for(const event of recoverSchoolEvidence(meta,actualPack,progress.aeSchoolHistory,[...events,...fallback]))if(!seen.has(event.attempt.id)){seen.add(event.attempt.id);fallback.push(event)}
+ }
+ return {...meta,events:[...events,...fallback].sort((a,b)=>a.at-b.at),historicalRecovered:extra.length+fallback.length}
+}
 async function sync(){
  if(!enabled()||navigator.onLine===false){if(enabled())status("Offline · local data retained");return false}
  if(busy){pendingSync=true;return busy}
@@ -219,7 +234,7 @@ function printNode(node,title){
 }
 function printLesson(){const node=document.querySelector("#lessonRoot");if(node)printNode(node,document.querySelector("#heroTitle")?.textContent||"InClass lesson")}
 if(typeof window!=="undefined"){
- window.InClassPrivateReview={startLesson,endLesson,queueAttempt,interaction,recordingReady:()=>void sync(),open,printLesson};
+ window.InClassPrivateReview={startLesson,endLesson,queueAttempt,interaction,recordingReady:()=>void sync(),recoverEvidence:withEvidence,open,printLesson};
  window.addEventListener("inclass:lessonchange",e=>{const packId=e.detail?.packId;if(packId&&!document.getElementById("appShell")?.classList.contains("hidden"))startLesson({packId,learnerId:e.detail?.learner,subject:document.getElementById("subjectSelect")?.value})});
  document.addEventListener("click",e=>{const b=e.target?.closest?.("#lessonRoot button,#lessonRoot a,#stepNav button,#stepNav a");if(!active||!b)return;append("lesson-action",{label:safe(b.getAttribute("aria-label")||b.textContent||b.id).trim(),item:b.id||null})},true);
  let lastScroll=0;window.addEventListener("scroll",()=>{if(active&&Date.now()-lastScroll>5000){lastScroll=Date.now();append("scroll")}}, {passive:true});

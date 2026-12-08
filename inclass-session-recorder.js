@@ -475,9 +475,11 @@
       '<video controls playsinline preload="metadata" data-session-video aria-label="Recorded lesson video"></video>',
       '<div class="inclassRecorderActions"><button type="button" data-session-download>Download video</button>',
       '<button type="button" data-session-export>Export observations (.json)</button>',
-      '<button type="button" data-session-raw>Recover raw chunks</button>',
+      '<button type="button" data-session-inspect>Inspect recoverable video &amp; answers</button>',
+      '<button type="button" data-session-raw>Export original raw chunks</button>',
       '<button type="button" data-session-parent>Parent session review</button>',
       '<button type="button" data-session-delete class="inclassRecorderDanger">Delete recording</button></div>',
+      '<section data-session-recovery hidden aria-live="polite"></section>',
       '<p class="inclassRecorderHint">Pause the video at a useful moment, then add an observation. ',
       'No speech is transcribed or analysed automatically.</p>',
       '<div class="inclassRecorderObservations"><label>Observation type ',
@@ -521,6 +523,7 @@
     dialog.querySelector('[data-session-download]').onclick = () => { void exportVideo(); };
     dialog.querySelector('[data-session-export]').onclick = exportReview;
     dialog.querySelector('[data-session-raw]').onclick = ()=>void exportRaw();
+    dialog.querySelector('[data-session-inspect]').onclick = ()=>void inspectRecovery();
     dialog.querySelector('[data-session-parent]').onclick=()=>{dialog.close();window.InClassPrivateReview?.open();};
     dialog.querySelector('[data-session-delete]').onclick = () => { void removeSelected(); };
     dialog.addEventListener('close', revokePreview);
@@ -580,7 +583,8 @@
     const area = by('[data-session-events]');
     area.replaceChildren();
     if (!selected) return;
-    const events = (selected.events || []).map(e => ({...e, kind: 'event'}));
+    const evidence=window.InClassPrivateReview?.recoverEvidence?.(selected)||selected;
+    const events = (evidence.events || []).map(e => ({...e, kind: 'event'}));
     const notes = (selected.markers || []).map(e => ({...e, kind: 'note'}));
     const combined = notes.concat(events).sort((a, b) => a.at - b.at);
     const heading = document.createElement('h4');
@@ -597,7 +601,7 @@
       button.type = 'button';
       button.className = entry.kind === 'note' ? 'inclassRecorderMarker' : 'inclassRecorderEvent';
       button.textContent = clock(entry.at) + '  ·  ' +
-        (entry.kind === 'note' ? entry.type + (entry.note ? ': ' + entry.note : '') : entry.label);
+        (entry.kind === 'note' ? entry.type + (entry.note ? ': ' + entry.note : '') : entry.attempt ? (entry.attempt.question||entry.attempt.item)+' · '+String(entry.attempt.response??'')+' · '+(entry.attempt.correct?'Correct':'Incorrect')+' · '+entry.label : entry.label);
       button.onclick = () => {
         void seekVideoTime(entry.at);
       };
@@ -699,6 +703,7 @@
   }
   async function showSession(meta, unsavedBlob) {
     selected = meta;
+    by('[data-session-recovery]').replaceChildren();by('[data-session-recovery]').hidden=true;
     ++reviewToken;
     const section = by('[data-session-review]');
     section.hidden = false;
@@ -779,8 +784,52 @@
       message('Original '+rows.length+' chunks exported. Local originals were not changed.');
     }catch(e){message('Recovery export failed: '+e.message);}
   }
+  async function inspectRecovery(){
+    const meta=selected,area=by('[data-session-recovery]');if(!meta||!area)return;
+    area.hidden=false;area.replaceChildren();
+    const add=(tag,text)=>{const e=document.createElement(tag);e.textContent=text;area.append(e);return e};
+    add('h4','Recovery inspection — originals unchanged');
+    const status=add('p','Checking stored chunks and saved marked answers…');
+    by('[data-session-inspect]').disabled=true;
+    try{
+      const {inspectPart,probeVideo}=await import('./services/recording-recovery.mjs');
+      const evidence=window.InClassPrivateReview?.recoverEvidence?.(meta)||meta;
+      const marks=(evidence.events||[]).filter(e=>e.attempt&&typeof e.attempt.correct==='boolean');
+      if(selected!==meta||!dialog.open)return;
+      add('p',marks.length+' marked answers found in this recording time window ('+(evidence.historicalRecovered||0)+' recovered from device history). '+(marks.length?'Unsubmitted answers and independent understanding are not established by this evidence.':'No marked answers found. This does not mean no learning occurred.'));
+      const packs=[...new Set(marks.map(e=>e.attempt.packId).filter(Boolean))];
+      if(packs.length)add('p','Assessment evidence identifies: '+packs.join(', ')+'. Original recording label: '+meta.week+'.');
+      const correct=marks.filter(e=>e.attempt.correct).length;
+      if(marks.length)add('p',correct+' correct · '+(marks.length-correct)+' incorrect · See timeline for submitted responses.');
+      let bytes=0,playable=0,parts=0;
+      const originals=selectedSegments.length?selectedSegments.slice():[{index:0,mimeType:null,legacy:true,sizeBytes:meta.byteCount,durationMs:meta.durationMs}];
+      for(const part of originals){
+        if(selected!==meta||!dialog.open)return;
+        const legacy=part.legacy?(transientVideo||await getVideo(meta.id)):null;
+        const rows=part.legacy?(legacy?[{chunkIndex:0,video:legacy}]:[]):await rawChunks(meta.id,part);
+        const result=await inspectPart(rows,part.mimeType||legacy?.type||'video/mp4',probeVideo);
+        if(selected!==meta||!dialog.open)return;
+        parts++;bytes+=result.bytes;
+        add('h4','Part '+(part.index+1)+' · '+result.chunkCount+' stored chunk(s) · '+formatBytes(result.bytes));
+        add('p','Expected: '+clock(part.durationMs||0)+' · '+(result.bytes===part.sizeBytes?'byte count matches metadata':'byte count does not match metadata'));
+        if(result.structure)add('p','MP4 structure: '+(result.structure.complete?'complete box sequence':result.structure.reason||'incomplete')+' · '+result.structure.boxes.slice(0,30).join(', '));
+        if(result.scanLimited)add('p','Large recording: only the first 32 alternative clips/chunks were probed. Export original chunks for complete offline recovery.');
+        for(const c of result.candidates){
+          add('p',c.label+' · '+(c.playable?clock(c.durationMs)+' readable by browser':c.reason));
+          if(c.playable){
+            playable++;
+            const b=add('button','Download candidate: '+c.label);b.type='button';b.onclick=()=>download(c.blob,'inclass-recovery-'+meta.id+'-part-'+part.index+'-candidate-'+result.candidates.indexOf(c)+'.'+fileExtension(c.blob.type));
+          }
+        }
+      }
+      status.textContent='Inspection complete: '+parts+' part(s), '+formatBytes(bytes)+', '+playable+' browser-readable candidate(s). Candidates may overlap; do not add their durations. Readable metadata does not prove that every frame plays. No original data was changed.';
+      renderTimeline();
+    }catch(error){status.textContent='Recovery inspection failed: '+(error?.message||error)}
+    finally{by('[data-session-inspect]').disabled=false}
+  }
   function exportReview() {
     if (!selected) return;
+    const evidence=window.InClassPrivateReview?.recoverEvidence?.(selected)||selected;
     const safe = {
       app: 'InClass', id: selected.id, createdAt: selected.createdAt,
       subject: selected.subject, week: selected.week, source: selected.source,
@@ -789,7 +838,7 @@
       storageFormat: selected.storageFormat || 'legacy',
       parts: selectedSegments.map(({index, startedAtMs, durationMs, sizeBytes, status, mimeType,verification}) =>
         ({index, startedAtMs, durationMs, sizeBytes, status, mimeType,verification})),
-      events: selected.events || [], markers: selected.markers || [], lessons:selected.lessons || [],
+      events: evidence.events || [], historicalRecovered:evidence.historicalRecovered||0, markers: selected.markers || [], lessons:selected.lessons || [],
       recordingNotIncluded: 'Attach the separately downloaded video if you choose to share it.'
     };
     download(new Blob([JSON.stringify(safe, null, 2)], {type: 'application/json'}),

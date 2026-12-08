@@ -133,7 +133,10 @@ test('InClass mobile UI: safe controls, two-stage feedback, notes and navigation
  await wait(1500);
  console.log('INCLASS_BROWSER_DIAG',JSON.stringify(await evalJS(`return {ready:document.readyState,url:location.href,enter:!!document.querySelector('#enterAppButton'),enterWidth:document.querySelector('#enterAppButton')?.offsetWidth,dev:!!document.querySelector('[data-inclass-dev-launch]'),sync:!!document.querySelector('[data-inclass-sync-button]'),errors:window.__browserErrors||[],body:document.body?.textContent.slice(0,150)}`)));
  await until(()=>evalJS('const b=document.querySelector("#enterAppButton");return document.readyState==="complete"&&!!b?.offsetWidth&&!b.disabled&&typeof b.onclick==="function"&&document.querySelector("[data-inclass-dev-launch]")!==null'),'welcome tools');
- await until(()=>evalJS('return typeof window.InClassPrivateReview?.open==="function"'),'private review module loaded');
+ await until(()=>evalJS('return typeof window.InClassPrivateReview?.open==="function"&&typeof window.InClassObserve?.openLearner==="function"'),'private review and live observation modules loaded');
+ await evalJS('window.InClassObserve.openLearner();return true');
+ assert.equal(await evalJS('return document.querySelector(".inclassObserveDialog[open] [data-lesson-share]").hidden'),true,"No live share without paired active lesson");
+ await evalJS('document.querySelector(".inclassObserveDialog[open]").close();return true');
  const overlap=await evalJS(`
   const main=document.querySelector('#enterAppButton').getBoundingClientRect();
   return [...document.querySelectorAll('[data-inclass-dev-launch],[data-inclass-sync-button]')].some(el=>{
@@ -293,6 +296,9 @@ test('InClass mobile UI: safe controls, two-stage feedback, notes and navigation
  await evalJS('document.querySelector("dialog.inclassRecorderDialog .inclassRecorderItem").click();return true');
  await until(()=>evalJS('return document.querySelectorAll("[data-session-part-list] button").length===2'),'segmented video review');
  assert.match(await evalJS('return document.querySelector("[data-session-part-status]").textContent'),/Part 1 of 2/);
+ await evalJS('document.querySelector("[data-session-inspect]").click();return true');
+ await until(()=>evalJS('return document.querySelector("[data-session-recovery]")?.textContent.includes("Inspection complete")'),"read-only recovery inspection");
+ assert.equal((await evalJS('return await window.__partsState()')).parts.length,2,"Recovery inspector preserves originals");
  await evalJS('document.querySelector("[data-session-part-next]").click();return true');
  await until(()=>evalJS('return document.querySelector("[data-session-part-status]").textContent.includes("Part 2 of 2")'),'next-part navigation');
  assert.match(await evalJS('return document.querySelector("[data-session-download]").textContent'),/Download this part/);

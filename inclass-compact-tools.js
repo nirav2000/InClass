@@ -38,6 +38,8 @@
   make('⚑  Report an issue','issue');
   make('●  Session recorder','record');
   make('Parent session review','review');
+  make('Learning device & live sharing','share');
+  make('Parent live observation','observe');
   const printLesson=make('Export full lesson','print');
   const installAction=document.getElementById('installInClassButton');
   const previewStatus=document.getElementById('authStatus');
@@ -134,6 +136,8 @@
     if(action==='sync')openSync();
     if(action==='issue')openFeedback();
     if(action==='review'){closeMenu();window.InClassPrivateReview?.open();}
+    if(action==='share'){closeMenu();window.InClassObserve?.openLearner();}
+    if(action==='observe'){closeMenu();window.InClassObserve?.openParent();}
     if(action==='print'){closeMenu();window.InClassPrivateReview?.printLesson();}
     if(action==='record'){
       closeMenu();

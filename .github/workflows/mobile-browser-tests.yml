@@ -11,6 +11,10 @@ on:
       - 'inclass-compact-tools.css'
       - 'inclass-session-recorder.js'
       - 'services/private-review.mjs'
+      - 'services/live-observe.mjs'
+      - 'services/recording-recovery.mjs'
+      - 'live-observe.css'
+      - 'tests/observe-recovery.test.mjs'
       - 'private-review.css'
       - 'services/data-service.js'
       - 'french-avoir-etre.js'
@@ -57,10 +61,12 @@ jobs:
           node --check data/2026-11-09-french-spider-alphabet.js
           node --check french-spider-alphabet.js
           node --check welcome.js
+          node --check services/live-observe.mjs
+          node --check services/recording-recovery.mjs
           node --experimental-default-type=module --check inclass-notes.js
       - name: French lesson and regression tests
         run: node --test tests/french-spider-alphabet.test.mjs
       - name: Recorder privacy and capability tests
-        run: node --test tests/session-recorder.test.mjs tests/private-review.test.mjs
+        run: node --test tests/session-recorder.test.mjs tests/private-review.test.mjs tests/observe-recovery.test.mjs
       - name: Real mobile Chrome interaction test
         run: timeout 195s node --test tests/browser-mobile.test.mjs

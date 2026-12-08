@@ -156,9 +156,11 @@
     $("#welcomeScreen").classList.add("hidden");
     $("#appShell").classList.remove("hidden");
     window.InClassPrivateReview?.startLesson({packId:pack?.id,subject:pack?.subject,learnerId:learnerName});
+    window.InClassObserve?.begin({packId:pack?.id,subject:pack?.subject});
     window.scrollTo({top:0,behavior:"smooth"});
   }
   function showHome(){
+    window.InClassObserve?.end('Lesson ended');
     window.InClassPrivateReview?.endLesson('home');
     window.InClassSessionRecorder?.endLesson();
     $("#appShell").classList.add("hidden");

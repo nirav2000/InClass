@@ -1,0 +1,6 @@
+.inclassObserveNotice{position:sticky;bottom:0;z-index:30;display:flex;flex-wrap:wrap;align-items:center;gap:8px;padding:8px 12px;background:#edf5fb;color:#15384d;border-top:1px solid #bdd5e7;font:13px/1.35 system-ui,sans-serif}
+.inclassObserveNotice[hidden],.inclassObserveNotice [hidden],.inclassObserveDialog [hidden]{display:none!important}
+.inclassObserveNotice button,.inclassObserveDialog button{border:1px solid #b9cddd;background:#fff;color:#15384d;border-radius:9px;padding:8px 12px;min-height:40px;font:600 13px system-ui;margin:3px;cursor:pointer}
+.inclassObserveNotice [data-observe-stop]{background:#a12636;color:#fff;border-color:#a12636}
+.inclassObserveDialog{box-sizing:border-box;width:min(760px,calc(100vw - 24px));max-height:90dvh;border:1px solid #cadce8;border-radius:16px;background:#fff;color:#15384d;padding:18px;overflow:auto;font:14px/1.5 system-ui}
+.inclassObserveDialog::backdrop{background:#142b40aa}.inclassObserveDialog section{border:1px solid #dbe6ee;border-radius:10px;padding:10px;margin:10px 0}.inclassObserveDialog video{display:block;width:100%;max-height:50vh;background:#152536}.inclassObserveDialog [data-live-content]{overflow-wrap:anywhere}.inclassObserveDialog p{margin:7px 0}
