@@ -123,7 +123,7 @@ async function sync(){
    }
    if(!enabled())return false;
    await writeDoc(p,id,{app:"inclass-recording",id:meta.id,createdAt:meta.createdAt,subject:meta.subject||"",week:meta.week||"",durationMs:meta.durationMs||0,status:meta.status||"unverified",recordingError:meta.recordingError||null,cloudStatus:!error&&parts.length===localParts.length&&parts.length?"backed up":"partial",cloudError:error,parts,events:meta.events||[],markers:meta.markers||[],lessons:meta.lessons||[],historicalRecovered:meta.historicalRecovered,fingerprint,updatedAt:Date.now()});
-   if(error)failures++;
+   if(error||!localParts.length||parts.length!==localParts.length)failures++;
   }
   status(failures?"Needs attention: "+failures+" incomplete cloud backups; local originals retained":"Private backup up to date");return !failures;
  })().catch(e=>{status("Needs attention: "+e.message+" · local originals retained");return false}).finally(()=>{busy=null;if(pendingSync){pendingSync=false;queueMicrotask(()=>void sync())}});
@@ -138,18 +138,34 @@ function el(tag,text){const x=document.createElement(tag);if(text!=null)x.textCo
 function button(text,fn){const b=el("button",text);b.type="button";b.onclick=fn;return b}
 function revoke(){if(objectURL)URL.revokeObjectURL(objectURL);objectURL=null}
 function section(title){const x=el("section");x.append(el("h3",title));return x}
-function learningCard(row){
+function learningCard(row,recordings=[]){
  const s=summarise(row.events),card=section((row.subject||"Lesson")+" · "+new Date(row.startedAt).toLocaleString("en-GB"));
  card.append(el("p",row.packId||""),el("p",fmt(row.durationMs||Date.now()-row.startedAt)+" elapsed · "+fmt(row.visibleMs)+" page visible (not proof of active study)"),
   el("p",s.attempts+" marked · "+s.correct+" correct · "+s.firstCorrect+"/"+s.items+" first-time correct · "+s.corrected+" items later corrected · "+s.hints+" explicit hints · "+s.drafts+" committed drafts"),el("p",s.evidence),el("p","Within 30 seconds of activity: "+fmt(row.interactionWindowMs)+" (estimate). Assisted correct answers: "+s.assistedCorrect+". Independence and retention require separate evidence."));
  if(row.truncated)card.append(el("p","Earlier interactions omitted because the session exceeded the local event limit."));
+ const matching=recordings.filter(r=>{const start=Date.parse(r.createdAt);return Number.isFinite(start)&&start<=(row.endedAt||Date.now())&&start+(r.durationMs||0)>=row.startedAt});
+ card.append(el("p",matching.length?matching.length+" overlapping recording(s). Use question timestamps below.":"No overlapping recording in this review."));
  for(const [scope,result] of Object.entries(s.byScope))card.append(el("p",scope+": "+result.correct+"/"+result.total+" marked"));
  const detail=el("details");detail.append(el("summary","Question evidence and timeline"));
  for(const e of row.events||[]){
   const text=e.kind==="attempt"?[e.question||e.item,e.correct?"Correct":"Incorrect",e.response!=null?"Answer: "+safe(e.response):"",e.expected!=null?"Expected: "+safe(e.expected):"",e.feedback||"",e.durationMs!=null?"Elapsed estimate: "+fmt(e.durationMs):"",e.hints!=null?"Hints: "+e.hints:"",e.answerRevealed?"Answer audio used":"",e.committedDrafts?.length?"Draft history: "+e.committedDrafts.join(" → "):""].filter(Boolean).join(" · "):[e.kind,e.question||e.label||e.item||"",e.response??""].join(" · ");
-  detail.append(el("p",fmt(e.elapsedMs)+" · "+text));
+  const line=el("p",fmt(e.elapsedMs)+" · "+text);detail.append(line);
+  if(e.kind==="attempt"){const recording=matching.find(r=>e.at>=Date.parse(r.createdAt)&&e.at<=Date.parse(r.createdAt)+(r.durationMs||0));if(recording)line.append(button("View video evidence",()=>void playEvidence(recording,e.at-Date.parse(recording.createdAt))))}
  }
  card.append(detail);return card;
+}
+async function playEvidence(row,ms=0,partOverride=null){
+ try{
+  if(row.local&&window.InClassSessionRecorder?.openAt){dialog.close();await window.InClassSessionRecorder.openAt(row.id,ms);return}
+  const part=partOverride||(row.parts||[]).find(x=>ms>=x.startedAtMs&&ms<x.startedAtMs+x.durationMs);
+  if(!part)throw Error("No saved recording part covers this timestamp");
+  const p=await owner(),blob=await downloadPart(p,row.id,part);
+  if(!dialog?.open)return;
+  revoke();objectURL=URL.createObjectURL(blob);
+  const video=dialog.querySelector("video");video.hidden=false;
+  video.onloadedmetadata=()=>{const offset=Math.max(0,(ms-part.startedAtMs)/1000);if(Number.isFinite(video.duration)&&offset>=video.duration){status("This timestamp is beyond the playable footage.");return}try{video.currentTime=offset}catch{}void video.play().catch(()=>{})};
+  video.src=objectURL;video.scrollIntoView({block:"nearest"});status("Private recording part loaded");
+ }catch(e){status(e.message)}
 }
 function recordingCard(row,local){
  const card=section((row.subject||"Recording")+" · "+new Date(row.createdAt).toLocaleString("en-GB"));
@@ -158,32 +174,31 @@ function recordingCard(row,local){
  card.append(el("p",(row.events||[]).filter(e=>e.attempt).length+" marked answers matched to recording time"+(row.historicalRecovered?" · "+row.historicalRecovered+" recovered from existing device history":"")+". "+((row.parts||[]).length&&(row.parts||[]).every(x=>x.verification?.verified)?"Part durations verified.":"Historical or partial footage may not cover the whole session.")));
  if(local)card.append(button("Open local recording library",()=>{dialog.close();window.InClassSessionRecorder.open()}));
  for(const part of row.parts||[]){
-  card.append(button("Play part "+(part.index+1)+" · "+(part.verification?.verified?"duration verified":"unverified / partial"),async()=>{
-   try{const p=await owner(),blob=await downloadPart(p,row.id,part);revoke();objectURL=URL.createObjectURL(blob);const video=dialog.querySelector("video");video.src=objectURL;video.hidden=false;video.scrollIntoView({block:"nearest"});await video.play().catch(()=>{});status("Private recording part loaded");}catch(e){status(e.message)}
-  }));
+  card.append(button("Play private part "+(part.index+1)+" · "+(part.verification?.verified?"duration verified":"unverified / partial"),()=>void playEvidence({...row,local:false},part.startedAtMs,part)));
  }
  const detail=el("details");detail.append(el("summary","Recording timeline"));
- for(const event of row.events||[])detail.append(el("p",fmt(event.at)+" · "+(event.attempt?[event.attempt.question||event.attempt.item,event.attempt.correct?"Correct":"Incorrect",safe(event.attempt.response),safe(event.attempt.expected)].join(" · "):event.label||"")));
+ for(const event of row.events||[]){const line=el("p",fmt(event.at)+" · "+(event.attempt?[event.attempt.question||event.attempt.item,event.attempt.correct?"Correct":"Incorrect","Answer: "+safe(event.attempt.response),"Expected: "+safe(event.attempt.expected)].join(" · "):event.label||""));if(local||row.parts?.length)line.append(button("Video at this time",()=>void playEvidence(row,event.at)));detail.append(line)}
  card.append(detail);return card;
 }
 async function render(){
  const body=dialog.querySelector("[data-review-body]");body.replaceChildren();
  const local=Object.values(read());let rec=[];try{rec=await window.InClassSessionRecorder?.listLocal?.()||[]}catch(e){status("Local recording library unavailable: "+e.message)}
- const map=new Map(cloudRows.filter(x=>x.app==="inclass-review").map(x=>[x.id,x]));for(const row of local)map.set(row.id,row);
- for(const row of [...map.values()].sort((a,b)=>b.startedAt-a.startedAt))body.append(learningCard(row));
  const recordings=new Map(cloudRows.filter(x=>x.app==="inclass-recording").map(x=>[x.id,x]));
  for(const original of rec){const row=withEvidence(original);recordings.set(row.id,{...(recordings.get(row.id)||{}),...row,local:true})}
- for(const row of [...recordings.values()].sort((a,b)=>String(b.createdAt).localeCompare(String(a.createdAt))))body.append(recordingCard(row,row.local));
+ const recordingRows=[...recordings.values()].sort((a,b)=>String(b.createdAt).localeCompare(String(a.createdAt)));
+ const map=new Map(cloudRows.filter(x=>x.app==="inclass-review").map(x=>[x.id,x]));for(const row of local)map.set(row.id,row);
+ for(const row of [...map.values()].sort((a,b)=>b.startedAt-a.startedAt))body.append(learningCard(row,recordingRows));
+ for(const row of recordingRows)body.append(recordingCard(row,row.local));
  if(!body.children.length)body.append(el("p","No sessions saved here yet."));
 }
 function open(){
  if(!dialog){
   dialog=el("dialog");dialog.className="inclassPrivateReview";
-  dialog.innerHTML='<header><h2>Parent session review</h2><button type="button" data-close>Close</button></header><p>Learning evidence is saved locally even when recording is unavailable. Private backup requires the existing family Firebase account. No data goes to public GitHub.</p><label><input type="checkbox" data-opt> Enable private automatic backup on this device</label><p data-review-status role="status"></p><div data-actions></div><video controls playsinline hidden></video><div data-review-body></div>';
+  dialog.innerHTML='<header><h2>Parent session review</h2><button type="button" data-close>Close</button></header><p>Learning evidence is saved locally even when recording is unavailable. Private backup requires the existing family Firebase account. Enabling it on this device backs up existing and future local learning evidence and screen/microphone recordings to private storage. No data goes to public GitHub.</p><label><input type="checkbox" data-opt> Enable private automatic backup on this device</label><p data-review-status role="status"></p><div data-actions></div><video controls playsinline hidden></video><div data-review-body></div>';
   document.body.append(dialog);dialog.querySelector("[data-close]").onclick=()=>dialog.close();
   dialog.addEventListener("close",()=>{revoke();dialog.querySelector("video").removeAttribute("src");cloudRows=[];dialog.querySelector("[data-review-body]").replaceChildren()});
   const actions=dialog.querySelector("[data-actions]");
-  actions.append(button("Account sign-in",()=>{dialog.close();window.InClassCompactTools?.openSync()}),button("Refresh & sync",async()=>{const ok=await sync();const previous=lastStatus;try{cloudRows=await loadCloud();status(enabled()&&!ok?previous+" · cloud review loaded":"Cloud review loaded")}catch(e){status(e.message+" · local review available")}await render()}),button("Print / save report",()=>printNode(dialog.querySelector("[data-review-body]"),"InClass parent session review")));
+  actions.append(button("Account sign-in",()=>{dialog.close();window.InClassCompactTools?.openSync()}),button("Use existing passkey",async()=>{try{status("Connecting existing family account…");const family=await import("./family-notes.js");await family.signInWithExistingPasskey();status("Family account connected. Enable backup if desired.");if(enabled())await sync();cloudRows=await loadCloud();await render()}catch(e){status(e.message)}}),button("Refresh & sync",async()=>{const ok=await sync();const previous=lastStatus;try{cloudRows=await loadCloud();status(enabled()&&!ok?previous+" · cloud review loaded":"Cloud review loaded")}catch(e){status(e.message+" · local review available")}await render()}),button("Print / save report",()=>printNode(dialog.querySelector("[data-review-body]"),"InClass parent session review")));
   dialog.querySelector("[data-opt]").onchange=async e=>{if(e.target.checked){try{await owner();localStorage.setItem(OPT,"on");await sync();cloudRows=await loadCloud();await render()}catch(err){e.target.checked=false;localStorage.removeItem(OPT);status(err.message)}}else{localStorage.removeItem(OPT);status("Automatic backup disabled; previous private backups remain")}};
  }
  dialog.querySelector("[data-opt]").checked=enabled();dialog.showModal();status(localError||lastStatus||(enabled()?"Private backup enabled":"Local only"));void render();
@@ -211,6 +226,7 @@ if(typeof window!=="undefined"){
  window.addEventListener("online",()=>void sync());
  window.addEventListener("focus",()=>void sync());
  window.addEventListener("pagehide",()=>endLesson("page hidden or closed"));
+ window.addEventListener("pageshow",()=>{if(!active&&!document.getElementById("appShell")?.classList.contains("hidden"))startLesson({packId:document.getElementById("weekSelect")?.value,subject:document.getElementById("subjectSelect")?.value,learnerId:document.getElementById("learnerSelect")?.value})});
  document.addEventListener("visibilitychange",()=>{if(!active)return;if(document.hidden){touchVisible();persist()}else if(active.visibleSince==null){active.visibleSince=Date.now();persist()}});
  // Recover prior interrupted learning sessions without inventing their end time.
  const all=read();for(const row of Object.values(all)){if(row.status==="active"){row.status="ended";row.reason="interrupted";row.endedAt=row.lastActivityAt;row.durationMs=Math.max(0,row.lastActivityAt-row.startedAt);try{saveRow(row)}catch(e){status(e.message)}}}

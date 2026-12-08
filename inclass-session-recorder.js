@@ -640,6 +640,14 @@
       list.append(button);
     });
   }
+  async function noteHistoricalCheck(meta,part,actualMs,bytes){
+    if(!meta||!part||meta.status==='recording'||meta.id===current?.meta?.id)return;
+    const expected=part.durationMs||0,verified=Number.isFinite(actualMs)&&actualMs>0&&expected>0&&Math.abs(actualMs-expected)<=Math.max(2000,expected*.1)&&bytes===part.sizeBytes;
+    if(verified===part.verification?.verified&&part.verification?.actualDurationMs===actualMs)return;
+    const db=await database();
+    await new Promise((resolve,reject)=>{const tx=db.transaction(['sessions','segments'],'readwrite'),store=tx.objectStore('sessions'),req=store.get(meta.id);req.onsuccess=()=>{const fresh=req.result;if(!fresh||fresh.status==='recording')return;const updated={...part,status:verified&&part.status==='complete'?'complete':'partial',verification:{verified,actualDurationMs:actualMs,reason:verified?'Playback duration and bytes match':'Historical playback duration or byte count mismatch'}};tx.objectStore('segments').put(updated);if(!verified){fresh.status='partial';fresh.recordingError='One or more parts do not match the recorded duration or byte count';}fresh.updatedAt=new Date().toISOString();store.put(fresh);};tx.oncomplete=resolve;tx.onerror=()=>reject(tx.error);tx.onabort=()=>reject(tx.error||Error('Verification update aborted'))});
+    window.InClassPrivateReview?.recordingReady();
+  }
   async function openPart(index, localMs = 0, autoplay = false) {
     if (!selected || index < 0 || index >= selectedSegments.length) return;
     const token = ++reviewToken;
@@ -660,7 +668,9 @@
       const desired = localMs / 1000;
       if (Number.isFinite(player.duration) && player.duration > 0) {
         if (Math.abs(player.duration*1000-part.durationMs)>Math.max(2000,part.durationMs*.1)) message('Recording duration mismatch: expected '+clock(part.durationMs)+', playable '+clock(player.duration*1000)+'. Use Recover raw chunks before deleting anything.');
-        try { player.currentTime = Math.min(desired, Math.max(0, player.duration - 0.1)); } catch {}
+        void noteHistoricalCheck(selected,part,Math.round(player.duration*1000),blob.size).catch(()=>{});
+        if(desired>=player.duration){message('This timestamp is beyond the playable footage. Recover raw chunks to investigate.');return;}
+        try { player.currentTime = desired; } catch {}
       }
       if (autoplay) void player.play().catch(() => {});
     };
@@ -911,7 +921,7 @@
       'video/webm;codecs=vp9,opus', 'video/webm'].find(type => supported && supported(type));
   }
   function startPart(state) {
-    // Each 5-minute part is its OWN valid MediaRecorder file, but the screen
+    // Each short MP4 / five-minute WebM part is independently finalised; the screen
     // and microphone streams are shared so permissions are NOT requested again.
     const mime = pickMime();
     const recorder = new MediaRecorder(state.combined, mime ? {mimeType: mime} : undefined);

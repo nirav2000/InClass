@@ -1,5 +1,5 @@
 window.INCLASS_CONFIG = {
-  release: "2026.12.08.3",
+  release: "2026.12.08.4",
   mode: "local",
   pronunciation: {
     referenceEndpoint: "https://apps-pronunciation-api.nirav2000-github.workers.dev/reference",

@@ -39,6 +39,18 @@ export async function signIn(email,password){
  if(credential.user.uid!==owner){await f.Auth.signOut(f.auth);throw Error('This account is not authorised to manage InClass notes.');}
  return credential.user;
 }
+// Use the already deployed owner-passkey Firebase bridge, only following an
+// explicit parent action. Never store or log the returned custom token.
+export async function signInWithExistingPasskey(){
+ const monitor=await import("./app-monitor-notes.js"),a=await monitor.signIn();
+ const response=await fetch("https://apps-monitor-api.nirav2000-github.workers.dev/app-monitor/owner/french/firebase-token",{method:"POST",cache:"no-store",headers:a.authHeaders()});
+ if(!response.ok)throw Error("Firebase passkey sign-in unavailable (HTTP "+response.status+"). Use the existing Firebase account option.");
+ const result=await response.json();
+ if(result.ok!==true||result.projectId!==project.projectId||typeof result.customToken!=="string")throw Error("Unexpected Firebase sign-in response");
+ const f=await firebase(),credential=await f.Auth.signInWithCustomToken(f.auth,result.customToken);
+ if(credential.user.uid!==owner){await f.Auth.signOut(f.auth);throw Error("Family owner identity did not match");}
+ return credential.user;
+}
 export async function signOut(){const f=await firebase();await f.Auth.signOut(f.auth);}
 const clone=x=>JSON.parse(JSON.stringify(x));
 const date=n=>Date.parse(n?.updatedAt||n?.createdAt||'')||0;

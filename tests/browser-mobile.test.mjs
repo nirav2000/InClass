@@ -332,5 +332,11 @@ test('InClass mobile UI: safe controls, two-stage feedback, notes and navigation
  assert.match(await evalJS('return document.querySelector(".inclassPrivateReview [data-review-body]").textContent'),/marked|elapsed/);
  assert.equal(await evalJS('return document.querySelector(".inclassPrivateReview [data-opt]").checked'),false,'Cloud backup requires explicit activation');
  assert.equal(await evalJS('return window.__browserErrors.filter(x=>/private-review|InClassPrivateReview|saveRow/.test(x)).length'),0,'Review module has no runtime errors');
+ await evalJS('document.querySelector(".inclassPrivateReview").close();document.querySelector("#enterAppButton").click();document.querySelector("#subjectSelect").value="French";document.querySelector("#subjectSelect").dispatchEvent(new Event("change",{bubbles:true}));document.querySelector("#weekSelect").value="2026-12-07-french-avoir-etre";document.querySelector("#weekSelect").dispatchEvent(new Event("change",{bubbles:true}));return true');
+ await until(()=>evalJS('return !!document.querySelector("#aeSchool1")'),"latest French homework");
+ await evalJS('const values=["as","a","suis","avons","a","es","sont"];values.forEach((v,i)=>{const f=document.querySelector("#aeSchool"+(i+1));f.focus();f.value=v;f.dispatchEvent(new Event("change",{bubbles:true}))});document.querySelector("#aeMarkAll").click();document.querySelector("#aeFresh").click();values[0]="a";values.forEach((v,i)=>{const f=document.querySelector("#aeSchool"+(i+1));f.value=v;f.dispatchEvent(new Event("change",{bubbles:true}))});document.querySelector("#aeMarkAll").click();document.querySelector("#homeButton").click();window.InClassPrivateReview.open();return true');
+ await until(()=>evalJS('return document.querySelector(".inclassPrivateReview [data-review-body]")?.textContent.includes("1 items later corrected")'),"review displays marked correction");
+ assert.match(await evalJS('return document.querySelector(".inclassPrivateReview [data-review-body]").textContent'),/Elle ___ un chien.*Incorrect.*Answer: as.*Expected: a/s);
+ assert.match(await evalJS('return document.querySelector(".inclassPrivateReview [data-review-body]").textContent'),/14 marked · 13 correct/);
 
 });

@@ -35,7 +35,7 @@ class Node{
   constructor(tag,attrs={}){
     this.tagName=tag.toUpperCase();this.attributes={...attrs};this.id=attrs.id||null;
     this.dataset={};this.children=[];this.parent=null;this.textContent="";
-    this.value="";this.disabled=false;this.onclick=null;this.className=attrs.class||"";
+    this.value="";this.disabled=false;this.onclick=null;this.className=attrs.class||"";this.listeners={};
     this.classList={
       add:name=>{this.className=[...new Set(this.className.split(/\s+/).concat(name))].filter(Boolean).join(" ");},
       remove:name=>{this.className=this.className.split(/\s+/).filter(x=>x&&x!==name).join(" ");},
@@ -51,7 +51,9 @@ class Node{
   }
   setAttribute(k,v){this.attributes[k]=String(v);}
   getAttribute(k){return this.attributes[k]||null;}
-  focus(){}
+  addEventListener(type,fn){(this.listeners[type]??=[]).push(fn);}
+  dispatchEvent(event){for(const fn of this.listeners[event.type]||[])fn(event);}
+  focus(){this.dispatchEvent({type:"focus"});}
   matches(sel){
     if(sel==="button")return this.tagName==="BUTTON";
     if(sel.startsWith("[")&&sel.endsWith("]"))return Object.hasOwn(this.attributes,sel.slice(1,-1));
@@ -89,7 +91,8 @@ const document={
 const $=id=>{const n=document.getElementById(id);assert(n,"Missing element "+id);return n;};
 
 const state={week:pack,learner:"Sai"},clone=x=>JSON.parse(JSON.stringify(x));
-let progress={},attempts=[],audio=[],steps=[],cleanups=0;
+let progress={},attempts=[],audio=[],steps=[],cleanups=0,interactions=[];
+packs.InClassPrivateReview={interaction:(kind,detail)=>interactions.push({kind,...detail})};
 packs.InClassPronunciationCleanup=()=>cleanups++;
 const globals={
  window:packs,document,state,
@@ -147,8 +150,12 @@ assert(all.every(x=>x.extra.scope==="required"));
 // Second attempt: use 'as' for 'Elle a' — homophone confusion is marked wrong.
 $("aeFresh").onclick();
 pack.questions.forEach(x=>{$("aeSchool"+x.n).value=x.answer;});
-$("aeSchool1").value="as";
+$("aeSchool1").focus();$("aeSchool1").value="est";$("aeSchool1").dispatchEvent({type:"change"});
+$("aeSchool1").value="as";$("aeSchool1").dispatchEvent({type:"change"});
 $("aeMarkAll").onclick();
+assert.equal(interactions.filter(x=>x.kind==="school-draft").length,2);
+const wrong=attempts.filter(x=>x.activity==="avoir-etre-school"&&x.item==="1").at(-1);
+assert.equal(wrong.extra.question,"Elle ___ un chien.");assert.equal(wrong.extra.response,"as");assert.equal(wrong.extra.expected,"a");assert.deepEqual(Array.from(wrong.extra.committedDrafts),["est","as"]);
 assert.equal(progress.aeSchoolHistory.length,2);
 assert.equal(progress.aeSchoolHistory.at(-1).score,6);
 assert.equal(progress.aeBestScore,7);
@@ -175,7 +182,8 @@ const id=pack.practiceTransfer.find(x=>x.sentence===cue);
 assert(id);
 document.querySelectorAll("[data-ae-verb]").find(x=>x.dataset.aeVerb===(id.verb==="avoir"?"être":"avoir")).onclick();
 $("aePracticeAnswer").value=id.answer;
-$("aePracticeCheck").onclick();
+$("aePracticeHint").onclick();$("aePracticeHear").onclick();$("aePracticeCheck").onclick();
+assert.equal(attempts.at(-1).extra.hints,1);assert.equal(attempts.at(-1).extra.answerRevealed,true);
 assert.equal(progress.aeTransferCorrect||0,0);
 assert.equal(progress.aeTransferAttempts,1);
 assert.equal(attempts.at(-1).correct,false);
