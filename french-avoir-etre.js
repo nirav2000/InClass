@@ -36,6 +36,7 @@ function render(){
   recordLearningAttempt(activity,item,correct,Object.assign({scope:scope||"required"},meta));
  const save=fn=>{const p=getProgress();fn(p);saveProgress(p);return p;};
  const voice=(text)=>speak(text,"fr-FR");
+ const interaction=(kind,detail)=>window.InClassPrivateReview?.interaction(kind,{packId:w.id,learnerId:state.learner,...detail});
  setNav([["aeSchool","School task"],["aeRule","How to choose"],["aeTable","Forms"],["aeWhy","Understand"],["aeWork","Seven school blanks"],["aePractice","New examples"],["aeExtend","Connections"]]);
  const ref=(items,verb)=>{
    return '<div class="aeRefCol"><strong>'+escape(verb)+'</strong><span>'+(verb==="avoir"?"to have":"to be")+'</span>'+
@@ -141,13 +142,14 @@ function render(){
    feedback.className="feedback good";feedback.textContent="Understood ✓ "+c.why;
   }
   setSecure();
+  let questionStarted=Date.now(),tries=0;
   buttons.forEach(b=>b.onclick=()=>{
    if(b.disabled)return;
    const answer=Number(b.dataset.aeChoice),ok=answer===c.answer;
    save(p=>{p.aeConceptAttempts=(p.aeConceptAttempts||0)+1;
     if(ok){p.aeConceptMastery=p.aeConceptMastery||{};p.aeConceptMastery[c.id]=true;}
     else{p.aeConceptMisses=p.aeConceptMisses||{};p.aeConceptMisses[c.id]=(p.aeConceptMisses[c.id]||0)+1;}});
-   record("avoir-etre-concept",c.id,ok,"understanding",{response:c.options[answer],expected:c.options[c.answer]});
+   record("avoir-etre-concept",c.id,ok,"understanding",{question:c.ask,response:c.options[answer],expected:c.options[c.answer],durationMs:Date.now()-questionStarted,attemptNumber:++tries,hints:tries-1,feedback:ok?c.why:c.hint});
    feedback.className="feedback "+(ok?"good":"try");
    feedback.textContent=ok?c.why:c.hint+" Try again.";
    if(ok)setSecure();
@@ -166,10 +168,12 @@ function render(){
  // School sheet: support correction and multiple attempts; score the first untouched
  // submission independently of any review or retry. School reference is allowed.
  let handedInMode="type",confirmed=false,marked=false;
- const fields=q.map(x=>$("#aeSchool"+x.n));
+ const fields=q.map(x=>$("aeSchool"+x.n));
+ const drafts=new Map();let schoolRun=0;
+ fields.forEach((field,i)=>{const x=q[i];field.addEventListener("focus",()=>{if(!drafts.has(x.n))drafts.set(x.n,{started:Date.now(),edits:[]});});field.addEventListener("change",()=>{const entry=drafts.get(x.n)||{started:Date.now(),edits:[]};const value=field.value.trim().slice(0,120);if(entry.edits.at(-1)!==value){entry.edits.push(value);if(entry.edits.length>12)entry.edits.splice(1,1);interaction("school-draft",{item:String(x.n),question:x.before+" ___ "+x.after,response:value,attemptNumber:schoolRun+1,elapsedMs:Date.now()-entry.started});}drafts.set(x.n,entry);});});
  function resetSchool(){
   q.forEach(x=>{$("aeSchool"+x.n).value="";$("aeItemFeedback"+x.n).textContent="";});
-  confirmed=false;marked=false;
+  confirmed=false;marked=false;schoolRun++;drafts.clear();
   $("aeMarkAll").disabled=false;
   $("aeMarkAll").textContent="Mark my seven answers";
   $("aeSchoolResult").innerHTML="";
@@ -188,6 +192,7 @@ function render(){
   if(marked)return;
   const inputs=allInputs();
   if(inputs.some(item=>!item.answer)){
+   interaction("incomplete-submission",{filled:inputs.filter(item=>item.answer).length,total:7});
    $("aeSchoolResult").textContent="Fill all seven blanks before marking. You may use the two reference tables.";
    return;
   }
@@ -208,7 +213,7 @@ function render(){
    }]).slice(-25);
   });
   answers.forEach(a=>{
-   record("avoir-etre-school",String(a.n),a.correct,"required",{response:a.response,expected:a.answer,inputMode:handedInMode,verb:a.verb,assessment:"school-7"});
+   record("avoir-etre-school",String(a.n),a.correct,"required",{question:a.before+" ___ "+a.after,response:a.response,expected:a.answer,inputMode:handedInMode,verb:a.verb,assessment:"school-7",attemptNumber:schoolRun+1,feedback:a.reason,durationMs:drafts.has(a.n)?Date.now()-drafts.get(a.n).started:null,committedDrafts:drafts.get(a.n)?.edits||[]});
    $("aeItemFeedback"+a.n).textContent=(a.correct?"✓ ":"✗ ")+a.answer+" · "+a.reason;
    $("aeItemFeedback"+a.n).className="aeItemFeedback "+(a.correct?"aeCorrectFeedback":"aeWrongFeedback");
   });
@@ -235,9 +240,9 @@ function render(){
   // Choose a low-mastery item; avoid immediate repeats when alternatives exist.
   return ordered.find(x=>x.id!==String(practiceIndex))||ordered[0];
  }
- let currentPractice=null;
+ let currentPractice=null,practiceStarted=0,practiceHints=0,practiceRevealed=false;
  function showPractice(){
-  currentPractice=pickPractice();practiceIndex=currentPractice.id;practiceVerb=null;practiceDone=false;
+  currentPractice=pickPractice();practiceStarted=Date.now();practiceHints=0;practiceRevealed=false;practiceIndex=currentPractice.id;practiceVerb=null;practiceDone=false;
   $("aePracticeCue").textContent=currentPractice.sentence;
   $("aePracticeAnswer").value="";$("aePracticeFeedback").textContent="";$("aePracticeCheck").disabled=false;
   document.querySelectorAll("[data-ae-verb]").forEach(x=>{x.classList.remove("aeActive");x.disabled=false;});
@@ -248,9 +253,10 @@ function render(){
  });
  $("aePracticeHint").onclick=()=>{
   $("aePracticeFeedback").textContent="Ask: does it say what someone HAS, or what someone IS? Then match the pronoun to that verb’s table.";
+  practiceHints++;interaction("hint",{item:currentPractice.id,question:currentPractice.sentence});
   save(p=>{p.aeHintsUsed=(p.aeHintsUsed||0)+1;});
  };
- $("aePracticeHear").onclick=()=>voice(currentPractice.sentence.replace("___",currentPractice.answer));
+ $("aePracticeHear").onclick=()=>{practiceRevealed=true;interaction("answer-audio",{item:currentPractice.id,question:currentPractice.sentence});voice(currentPractice.sentence.replace("___",currentPractice.answer));};
  $("aePracticeCheck").onclick=()=>{
   if(practiceDone)return;
   if(!practiceVerb||!$("aePracticeAnswer").value.trim()){$("aePracticeFeedback").textContent="Choose avoir/être and write a verb form.";return;}
@@ -262,7 +268,7 @@ function render(){
    const stat=p.aePracticeStats[currentPractice.id]||(p.aePracticeStats[currentPractice.id]={correct:0,wrong:0,seen:0});
    stat.seen++;stat[ok?"correct":"wrong"]++;
   });
-  record("avoir-etre-unseen",currentPractice.id,ok,"extension",{response:$("aePracticeAnswer").value,selectedVerb:practiceVerb,expected:currentPractice.answer,expectedVerb:currentPractice.verb});
+  record("avoir-etre-unseen",currentPractice.id,ok,"extension",{question:currentPractice.sentence,response:$("aePracticeAnswer").value,selectedVerb:practiceVerb,expected:currentPractice.answer,expectedVerb:currentPractice.verb,durationMs:Date.now()-practiceStarted,hints:practiceHints,answerRevealed:practiceRevealed,feedback:currentPractice.why});
   $("aePracticeFeedback").textContent=ok?"Correct ✓ "+currentPractice.why:
    "The correct answer is "+currentPractice.answer+" ("+currentPractice.verb+"). "+currentPractice.why;
   $("aePracticeFeedback").className="feedback "+(ok?"good":"try");

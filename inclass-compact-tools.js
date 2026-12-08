@@ -37,6 +37,8 @@
   }
   make('⚑  Report an issue','issue');
   make('●  Session recorder','record');
+  make('Parent session review','review');
+  const printLesson=make('Export full lesson','print');
   const installAction=document.getElementById('installInClassButton');
   const previewStatus=document.getElementById('authStatus');
   if(installAction)menu.append(installAction);
@@ -49,7 +51,7 @@
   function closeMenu(){menu.hidden=true;toggle.setAttribute('aria-expanded','false');message.textContent=''}
   function place(){
     const inLesson=!document.getElementById('appShell')?.classList.contains('hidden');
-    note.hidden=!inLesson;
+    note.hidden=!inLesson;printLesson.hidden=!inLesson;
     const target=inLesson?lesson:home;
     if(root.parentElement!==target){closeMenu();target.append(root)}
   }
@@ -131,6 +133,8 @@
     if(action==='notes')void openNotes();
     if(action==='sync')openSync();
     if(action==='issue')openFeedback();
+    if(action==='review'){closeMenu();window.InClassPrivateReview?.open();}
+    if(action==='print'){closeMenu();window.InClassPrivateReview?.printLesson();}
     if(action==='record'){
       closeMenu();
       window.dispatchEvent(new Event('inclass:open-session-recorder'));

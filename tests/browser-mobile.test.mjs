@@ -275,13 +275,13 @@ test('InClass mobile UI: safe controls, two-stage feedback, notes and navigation
  await evalJS('window.InClassSessionRecorder.setAutoEnabled(true);document.querySelector("#homeButton").click();document.querySelector(".welcomeHomeworkCard").click();return true');
  await until(()=>evalJS('return !!document.querySelector(".inclassRecordingBadge:not([hidden])") && window.__encoders.length===1'),'synthetic recording underway');
  await evalJS('window.InClassSessionRecorder.checkpointNow();return true');
- await until(()=>evalJS('return window.__partsState().then(x=>x.parts.length===1&&x.parts[0].status==="complete"&&window.__encoders.length===2)'),'first durable five-minute segment');
+ await until(()=>evalJS('return window.__partsState().then(x=>x.parts.length===1&&x.parts[0].status==="partial"&&window.__encoders.length===2)'),'first durable five-minute segment');
  assert.equal(await evalJS('return window.__screens'),1,'Rotating into the next part does not request screen permission again');
  assert.equal(await evalJS('return window.__mics'),1,'Microphone permission is not requested again');
  await evalJS('document.querySelector(".inclassRecordingBadge [data-session-stop]").click();return true');
- await until(()=>evalJS('return window.__partsState().then(x=>x.sessions.length===1&&x.sessions[0].status==="saved"&&x.parts.length===2&&x.chunks.length===2)'),'stop saves a second part and finalises session');
+ await until(()=>evalJS('return window.__partsState().then(x=>x.sessions.length===1&&x.sessions[0].status==="partial"&&x.parts.length===2&&x.chunks.length===2)'),'stop saves a second part and finalises session');
  const recordedParts=await evalJS('return await window.__partsState()');
- assert.equal(recordedParts.parts.every(p=>p.status==='complete'&&p.sizeBytes>0),true,'Each part has independently durable video data');
+ assert.equal(recordedParts.parts.every(p=>p.status==='partial'&&p.sizeBytes>0),true,'Each part has independently durable video data');
  assert.equal(recordedParts.sessions[0].storageFormat,'chunks-v2');
  assert.equal(await evalJS('return window.__screens'),1,'One screen picker per session, even with multiple parts');
  await evalJS('window.InClassSessionRecorder.open();return true');

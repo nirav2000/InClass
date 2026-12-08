@@ -36,12 +36,13 @@
   function attemptKey(learnerId){return "analytics:"+learnerId;}
   function recordAttempt(evt){
     const learnerId=evt.learnerId||"unknown";
-    const event=Object.assign({ts:Date.now()},evt);
+    const event=Object.assign({ts:Date.now(),id:globalThis.crypto?.randomUUID?.()||Date.now()+"-"+Math.random().toString(36).slice(2)},evt);
     const key=attemptKey(learnerId);
     const rows=getJson(key,[]);
     rows.push(event);
     localStorage.setItem(scoped(key),JSON.stringify(rows.slice(-1000)));
     if(typeof CustomEvent==="function"&&typeof window.dispatchEvent==="function")window.dispatchEvent(new CustomEvent("inclass:attempt",{detail:event}));
+    window.InClassPrivateReview?.queueAttempt(event);
     const p=provider();
     if(p&&typeof p.recordAttempt==="function")Promise.resolve(p.recordAttempt(Object.assign({userId:session().userId},event))).catch(()=>{});
   }

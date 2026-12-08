@@ -74,7 +74,10 @@
 .inclassRecordingBadge span { color:#ff858b; white-space:nowrap; font-variant-numeric:tabular-nums }
 .inclassRecordingBadge button { min-height:42px; border-radius:9px; border:1px solid #7e9bab;
   background:#234b64; color:#fff; padding:8px 9px; font:700 12px -apple-system,BlinkMacSystemFont,system-ui,sans-serif }
-.inclassRecordingBadge button[data-session-stop] { color:#fff; background:#a73843; border-color:#a73843 }
+.inclassRecordingBadge button[data-session-stop] {color:#fff;background:transparent;border-color:transparent;font-size:21px;min-width:42px;padding:2px 7px}
+.inclassRecordingBadge [data-session-stuck]{min-width:38px;padding:2px 7px;background:transparent;border-color:transparent}
+.inclassRecordingBadge [data-session-space]{display:none}
+.inclassRecordingBadge{padding:3px 5px;gap:3px;border-radius:999px}
 @media(max-width:510px) {
   .inclassRecorderDialog { width:calc(100vw - 12px); max-height:calc(100dvh - 12px); padding:14px; border-radius:16px }
   .inclassRecorderActions button { flex:1 1 140px }

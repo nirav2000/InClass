@@ -18,7 +18,7 @@ test('session recorder is installed without adding another persistent header con
   assert.match(menu, /inclass:open-session-recorder/);
 });
 
-test('recordings are local and never silently uploaded to public feedback, Notes or Firebase', () => {
+test('recorder stays local-first and never uploads directly to public feedback or Notes', () => {
   assert.match(recorder, /indexedDB\.open\(DB_NAME/);
   assert.match(recorder, /'sessions'/);
   assert.match(recorder, /'videos'/);
@@ -74,6 +74,9 @@ test('interaction metadata does not collect the contents of student answers', ()
   assert.doesNotMatch(eventLabel, /\.value\b|\.innerHTML\b|event\.key\b/);
   assert.match(recorder, /MAX_EVENTS/);
   assert.match(recorder, /Mark stuck/);
+  assert.match(recorder,/Recover raw chunks/);
+  assert.match(recorder,/window\.confirm\('Stop recording/);
+  assert.match(recorder,/actualDurationMs/);
   assert.match(recorder, /Export observations/);
 });
 
