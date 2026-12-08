@@ -32,7 +32,7 @@ function server(){
     const html=body.toString().replace('<head>',`<head><base href="/InClass/"><script type="importmap">${JSON.stringify(importmap)}</script>`).replace('https://nirav2000.github.io/Apps/apps-pronunciation.js?v=3','/Apps/apps-pronunciation.js?v=3');
     body=Buffer.from(html);
    }
-   const type={'.js':'text/javascript','.css':'text/css','.html':'text/html','.json':'application/json','.svg':'image/svg+xml','.png':'image/png','.webmanifest':'application/manifest+json'}[extname(file)]||'text/plain';
+   const type={'.js':'text/javascript','.mjs':'text/javascript','.css':'text/css','.html':'text/html','.json':'application/json','.svg':'image/svg+xml','.png':'image/png','.webmanifest':'application/manifest+json'}[extname(file)]||'text/plain';
    res.writeHead(200,{'Content-Type':type,'Cache-Control':'no-store'});res.end(body);
   }catch(e){res.writeHead(404);res.end('Missing local test asset: '+p)}
  });
@@ -133,6 +133,7 @@ test('InClass mobile UI: safe controls, two-stage feedback, notes and navigation
  await wait(1500);
  console.log('INCLASS_BROWSER_DIAG',JSON.stringify(await evalJS(`return {ready:document.readyState,url:location.href,enter:!!document.querySelector('#enterAppButton'),enterWidth:document.querySelector('#enterAppButton')?.offsetWidth,dev:!!document.querySelector('[data-inclass-dev-launch]'),sync:!!document.querySelector('[data-inclass-sync-button]'),errors:window.__browserErrors||[],body:document.body?.textContent.slice(0,150)}`)));
  await until(()=>evalJS('const b=document.querySelector("#enterAppButton");return document.readyState==="complete"&&!!b?.offsetWidth&&!b.disabled&&typeof b.onclick==="function"&&document.querySelector("[data-inclass-dev-launch]")!==null'),'welcome tools');
+ await until(()=>evalJS('return typeof window.InClassPrivateReview?.open==="function"'),'private review module loaded');
  const overlap=await evalJS(`
   const main=document.querySelector('#enterAppButton').getBoundingClientRect();
   return [...document.querySelectorAll('[data-inclass-dev-launch],[data-inclass-sync-button]')].some(el=>{
@@ -278,7 +279,9 @@ test('InClass mobile UI: safe controls, two-stage feedback, notes and navigation
  await until(()=>evalJS('return window.__partsState().then(x=>x.parts.length===1&&x.parts[0].status==="partial"&&window.__encoders.length===2)'),'first durable five-minute segment');
  assert.equal(await evalJS('return window.__screens'),1,'Rotating into the next part does not request screen permission again');
  assert.equal(await evalJS('return window.__mics'),1,'Microphone permission is not requested again');
- await evalJS('document.querySelector(".inclassRecordingBadge [data-session-stop]").click();return true');
+ await evalJS('window.confirm=()=>false;document.querySelector(".inclassRecordingBadge [data-session-stop]").click();return true');
+ assert.equal(await evalJS('return !!document.querySelector(".inclassRecordingBadge:not([hidden])")'),true,'Cancel stop confirmation keeps recording');
+ await evalJS('window.confirm=()=>true;document.querySelector(".inclassRecordingBadge [data-session-stop]").click();return true');
  await until(()=>evalJS('return window.__partsState().then(x=>x.sessions.length===1&&x.sessions[0].status==="partial"&&x.parts.length===2&&x.chunks.length===2)'),'stop saves a second part and finalises session');
  const recordedParts=await evalJS('return await window.__partsState()');
  assert.equal(recordedParts.parts.every(p=>p.status==='partial'&&p.sizeBytes>0),true,'Each part has independently durable video data');
@@ -324,5 +327,10 @@ test('InClass mobile UI: safe controls, two-stage feedback, notes and navigation
  await until(()=>evalJS('return !!document.querySelector("#flTestAnswer") && !!document.querySelector("#flTestHear")'),'12-question English practice test');
  await touch('#flTestHear');
  assert.equal(await evalJS('return document.querySelector("#flTestAnswer").getBoundingClientRect().width>100'),true,'School-format test input is usable on iPhone width');
+ await evalJS('document.querySelector("#homeButton").click();window.InClassPrivateReview.open();return true');
+ await until(()=>evalJS('return document.querySelector(".inclassPrivateReview[open] [data-review-body] section")!==null'),'local review displays actual sessions');
+ assert.match(await evalJS('return document.querySelector(".inclassPrivateReview [data-review-body]").textContent'),/marked|elapsed/);
+ assert.equal(await evalJS('return document.querySelector(".inclassPrivateReview [data-opt]").checked'),false,'Cloud backup requires explicit activation');
+ assert.equal(await evalJS('return window.__browserErrors.filter(x=>/private-review|InClassPrivateReview|saveRow/.test(x)).length'),0,'Review module has no runtime errors');
 
 });

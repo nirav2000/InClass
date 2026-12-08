@@ -1165,7 +1165,8 @@
   window.addEventListener('inclass:open-session-recorder', openDialog);
   window.InClassSessionRecorder = {
     open:openDialog, beginLesson, endLesson, autoEnabled, setAutoEnabled,
-    listLocal:allSessions, listParts:segmentRows, readPart:getSegmentVideo, readLegacy:getVideo,
+    listLocal:allSessions, listParts:segmentRows, readPart:getSegmentVideo, readLegacy:getVideo, recoverLocal:recoverInterrupted,
+    openAt:async(id,ms)=>{const meta=(await allSessions()).find(x=>x.id===id);if(!meta)throw Error('Recording is not on this device');openDialog();await showSession(meta);await seekVideoTime(ms);},
     checkpointNow:() => { if (current && !current.stopping) rotatePart(current); },
     capabilities:() => ({screenAndMic:capable(), localLibrary:Boolean(window.indexedDB),
       autoStart:autoEnabled()})
