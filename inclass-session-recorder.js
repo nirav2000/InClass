@@ -1,13 +1,13 @@
 /* InClass lesson-session recorder.
  * Visible, permission-controlled recording. Recordings remain in this browser's
  * IndexedDB until a person deliberately downloads or deletes them.
- * Nothing is sent to Notes, Firebase, analytics or public GitHub issues.
+ * Optional owner-authorized private sync is separate; never send to public feedback or GitHub.
  */
 (function () {
   'use strict';
   const DB_NAME = 'inclass-session-recordings-v1';
   const SEGMENT_MS = 5 * 60 * 1000;
-  const MP4_SEGMENT_MS = 25 * 1000;
+  const MP4_SEGMENT_MS = 20 * 1000;
   const CHUNK_MS = 5000;
   const MAX_PENDING_CHUNKS = 12;
   const MAX_IMPORT_BYTES = 750 * 1024 * 1024;
@@ -177,15 +177,19 @@
       request.onerror = () => reject(request.error || Error('Could not read recording parts.'));
     });
   }
-  async function getSegmentVideo(id, part) {
+  async function rawChunks(id, part) {
     const db = await database();
     const rows = await new Promise((resolve, reject) => {
       const request = db.transaction('chunks').objectStore('chunks').getAll(chunksRange(id, part.index));
       request.onsuccess = () => resolve(request.result || []);
       request.onerror = () => reject(request.error || Error('Recording part could not be opened.'));
     });
-    if (!rows.length) return null;
-    return new Blob(rows.sort((a,b) => a.chunkIndex-b.chunkIndex).map(row => row.video), {type: part.mimeType || 'video/webm'});
+    return rows.sort((a,b)=>a.chunkIndex-b.chunkIndex);
+  }
+  async function getSegmentVideo(id, part) {
+    const rows=await rawChunks(id,part);
+    if(!rows.length)return null;
+    return new Blob(rows.map(row=>row.video),{type:part.mimeType||'video/webm'});
   }
   async function createRecording(state) {
     const db = await database();
@@ -260,7 +264,7 @@
         chunkCount: part.persistedChunks, status: state.writeFailed || !part.verification?.verified ? 'partial' : 'complete', verification:part.verification || null
       };
       const meta = snapshotRecording(state, {
-        status: state.stopping && !state.writeFailed ? 'saved' : 'recording',
+        status: 'recording',
         segmentCount: Math.max(state.meta.segmentCount || 0, part.index + 1)
       });
       const tx = db.transaction(['sessions', 'segments'], 'readwrite');
@@ -436,7 +440,7 @@
       '<h2>Session recorder</h2></div><button type="button" data-session-close aria-label="Close session recorder">✕</button></div>',
       '<p class="inclassRecorderIntro">Watch a lesson back with the child’s explanation, pauses and on-screen choices.</p>',
       '<p class="inclassRecorderPrivacy"><strong>Private by default.</strong> Videos contain screen content and voices. ',
-      'They remain in this device’s browser storage, not in Firebase, Notes, analytics or public GitHub issues. ',
+      'Stored locally first. Optional authenticated private backup is managed in Parent session review. Never sent to public feedback or GitHub. ',
       'Anyone using this browser profile may be able to view them. Export or delete them yourself.</p>',
       '<label class="inclassRecorderAuto"><input type="checkbox" data-session-auto> ',
       '<span><strong>Auto-record lessons</strong><small>Start recording when homework opens. The device will still ask for screen and microphone permission. Recording remains visible.</small></span></label>',
@@ -471,6 +475,8 @@
       '<video controls playsinline preload="metadata" data-session-video aria-label="Recorded lesson video"></video>',
       '<div class="inclassRecorderActions"><button type="button" data-session-download>Download video</button>',
       '<button type="button" data-session-export>Export observations (.json)</button>',
+      '<button type="button" data-session-raw>Recover raw chunks</button>',
+      '<button type="button" data-session-parent>Parent session review</button>',
       '<button type="button" data-session-delete class="inclassRecorderDanger">Delete recording</button></div>',
       '<p class="inclassRecorderHint">Pause the video at a useful moment, then add an observation. ',
       'No speech is transcribed or analysed automatically.</p>',
@@ -514,6 +520,8 @@
     dialog.querySelector('[data-session-note]').onclick = () => { void addObservation(); };
     dialog.querySelector('[data-session-download]').onclick = () => { void exportVideo(); };
     dialog.querySelector('[data-session-export]').onclick = exportReview;
+    dialog.querySelector('[data-session-raw]').onclick = ()=>void exportRaw();
+    dialog.querySelector('[data-session-parent]').onclick=()=>{dialog.close();window.InClassPrivateReview?.open();};
     dialog.querySelector('[data-session-delete]').onclick = () => { void removeSelected(); };
     dialog.addEventListener('close', revokePreview);
     document.body.append(dialog);
@@ -651,7 +659,7 @@
     player.onloadedmetadata = () => {
       const desired = localMs / 1000;
       if (Number.isFinite(player.duration) && player.duration > 0) {
-        if (Math.abs(player.duration*1000-part.durationMs)>Math.max(2000,part.durationMs*.1)) message('Recording duration mismatch: expected '+clock(part.durationMs)+', playable '+clock(player.duration*1000)+'. Preserve original data.');
+        if (Math.abs(player.duration*1000-part.durationMs)>Math.max(2000,part.durationMs*.1)) message('Recording duration mismatch: expected '+clock(part.durationMs)+', playable '+clock(player.duration*1000)+'. Use Recover raw chunks before deleting anything.');
         try { player.currentTime = Math.min(desired, Math.max(0, player.duration - 0.1)); } catch {}
       }
       if (autoplay) void player.play().catch(() => {});
@@ -716,6 +724,7 @@
       };
       player.load();
     }
+    by('[data-session-raw]').hidden=!selectedSegments.length;
     renderTimeline();
     section.scrollIntoView({behavior: 'smooth', block: 'nearest'});
   }
@@ -730,7 +739,7 @@
       note: by('[data-session-note-text]').value.trim().slice(0, 400)
     });
     try {
-      if (!transientVideo) await updateSession(selected);
+      if (!transientVideo) {await updateSession(selected);window.InClassPrivateReview?.recordingReady();}
       by('[data-session-note-text]').value = '';
       message(transientVideo ? 'Added for this preview only. Storage was unavailable.' : 'Observation saved locally.');
       renderTimeline();
@@ -748,6 +757,17 @@
       const suffix = part ? '-part-' + String(activeSegmentIndex + 1).padStart(3, '0') : '';
       download(video, 'inclass-session-' + selected.id + suffix + '.' + fileExtension(video.type));
     } catch (error) { message('Download failed: ' + (error?.message || error)); }
+  }
+  async function exportRaw(){
+    const meta=selected,part=selectedSegments[activeSegmentIndex];if(!meta||!part)return;
+    try{
+      const rows=await rawChunks(meta.id,part);
+      const list=rows.map(row=>({index:row.chunkIndex,size:row.video.size,type:row.video.type}));
+      const manifest=JSON.stringify({schema:1,id:meta.id,part:part.index,chunks:list});
+      const data=new Blob(['INCLASS-RAW-1\n',manifest,'\n',...rows.map(row=>row.video)],{type:'application/octet-stream'});
+      download(data,'inclass-recovery-'+meta.id+'-'+part.index+'.bin');
+      message('Original '+rows.length+' chunks exported. Local originals were not changed.');
+    }catch(e){message('Recovery export failed: '+e.message);}
   }
   function exportReview() {
     if (!selected) return;
@@ -795,7 +815,7 @@
       source: 'import', durationMs: 0, byteCount: file.size, events: [], markers: []
     };
     try {
-      await saveSession(meta, file);
+      await saveSession(meta, file);window.InClassPrivateReview?.recordingReady();
       message('Apple screen recording saved locally for review. It was not uploaded.');
       await renderLibrary();
       await showSession(meta);
@@ -819,7 +839,7 @@
     const click = event => {
       if (!current || current !== state || state.events.length >= MAX_EVENTS) return;
       const label = eventLabel(event);
-      if (label) state.events.push({at: Date.now() - state.started, label});
+      if (label) state.events.push({at: Date.now() - state.started, label,week:state.meta.week});
     };
     const step = event => {
       if (current !== state) return;
@@ -848,8 +868,8 @@
       notice.setAttribute('role', 'region');
       notice.setAttribute('aria-label', 'Visible session recording controls');
       notice.innerHTML = '<span data-session-elapsed aria-live="off">● 00:00</span>' +
-        '<small data-session-space>Saving every 5 seconds</small>' +
-        '<button type="button" data-session-stuck>Mark stuck</button>' +
+        '<small data-session-space>Saving locally</small>' +
+        '<button type="button" data-session-stuck aria-label="Mark stuck" title="Mark stuck">?</button>' +
         '<button type="button" data-session-stop aria-label="Stop recording" title="Stop recording">⋯</button>';
       notice.querySelector('[data-session-stop]').onclick = () => { if (window.confirm('Stop recording and save this session? Choose Cancel to keep recording.')) stopCapture('manual'); };
       notice.querySelector('[data-session-stuck]').onclick = () => {
@@ -941,29 +961,23 @@
     }
   }
   async function finishPart(state, part) {
-    if (part.finished) return;
-    part.finished = true;
-    clearTimeout(part.rotateTimer);
-    clearInterval(part.flushTimer);
-    part.endedAtMs = Date.now() - state.started;
-    // The final dataavailable event fires BEFORE the recorder's stop event.
-    await state.writeQueue;
-    if (part.persistedChunks) {
-      try { part.verification = await verifyPart(state, part); if (!part.verification.verified) state.verificationFailed = true; await completeSegment(state, part); }
-      catch (error) {
-        state.writeFailed ||= error;
-        inform('Unable to finish a recording checkpoint. Earlier saved parts remain available.');
-      }
+    if(part.finished)return;
+    part.finished=true;clearTimeout(part.rotateTimer);clearInterval(part.flushTimer);
+    part.endedAtMs=Date.now()-state.started;
+    // Restart before metadata decoding or storage I/O. Serialise verification
+    // with chunk writes so later parts cannot overwrite session state.
+    const finalise=queueWrite(state,async()=>{
+      if(!part.persistedChunks){state.verificationFailed=true;return;}
+      part.verification=await verifyPart(state,part);
+      if(!part.verification.verified)state.verificationFailed=true;
+      await completeSegment(state,part);
+    });
+    if(current!==state)return;
+    if(!state.stopping&&!state.writeFailed){
+      try{startPart(state);}catch(error){state.captureError=error?.message||String(error);state.stopping=true;}
     }
-    if (current !== state) return;
-    if (!state.stopping && !state.writeFailed) {
-      try { startPart(state); }
-      catch (error) {
-        state.captureError = error?.message || String(error);
-        state.stopping = true;
-        await finishCapture(state);
-      }
-    } else await finishCapture(state);
+    if(state.stopping){await finalise.catch(()=>{});await finishCapture(state);}
+    else void finalise.catch(()=>{});
   }
   async function startCapture(options = {}) {
     if (current || pendingStart) return;
@@ -1081,6 +1095,7 @@
     if (!state || state.stopping) return;
     state.stopping = true;
     state.stopReason = reason;
+    state.stoppedAt=Date.now();
     hideNotice(state);
     if (state.part?.rotating) return; // onstop will close the active part.
     if (state.recorder?.state !== 'inactive') rotatePart(state);
@@ -1091,7 +1106,7 @@
     if (current !== state || state.finalising) return;
     state.finalising = true;
     await state.writeQueue;
-    const durationMs = Math.max(0, Date.now() - state.started);
+    const durationMs = Math.max(0, (state.stoppedAt||Date.now()) - state.started);
     const hasVideo = state.persistedBytes > 0;
     const spaceStop = state.stopReason === 'low-storage' || state.stopReason === 'slow-storage' ||
       state.stopReason === 'storage-error';
@@ -1101,7 +1116,7 @@
       status, durationMs, stopReason: state.stopReason || 'ended',
       recordingError: state.writeFailed?.message || state.captureError || (state.verificationFailed ? 'One or more parts failed playback duration verification' : null)
     });
-    try { await updateSession(meta); }
+    try { await updateSession(meta);window.InClassPrivateReview?.recordingReady(); }
     catch (error) { inform('Recording ended, but status could not be updated: ' + (error?.message || error)); }
     current = null;
     release(state);
@@ -1150,6 +1165,7 @@
   window.addEventListener('inclass:open-session-recorder', openDialog);
   window.InClassSessionRecorder = {
     open:openDialog, beginLesson, endLesson, autoEnabled, setAutoEnabled,
+    listLocal:allSessions, listParts:segmentRows, readPart:getSegmentVideo, readLegacy:getVideo,
     checkpointNow:() => { if (current && !current.stopping) rotatePart(current); },
     capabilities:() => ({screenAndMic:capable(), localLibrary:Boolean(window.indexedDB),
       autoStart:autoEnabled()})
