@@ -7,6 +7,7 @@
   'use strict';
   const DB_NAME = 'inclass-session-recordings-v1';
   const SEGMENT_MS = 5 * 60 * 1000;
+  const MP4_SEGMENT_MS = 25 * 1000;
   const CHUNK_MS = 5000;
   const MAX_PENDING_CHUNKS = 12;
   const MAX_IMPORT_BYTES = 750 * 1024 * 1024;
@@ -184,7 +185,7 @@
       request.onerror = () => reject(request.error || Error('Recording part could not be opened.'));
     });
     if (!rows.length) return null;
-    return new Blob(rows.map(row => row.video), {type: part.mimeType || 'video/webm'});
+    return new Blob(rows.sort((a,b) => a.chunkIndex-b.chunkIndex).map(row => row.video), {type: part.mimeType || 'video/webm'});
   }
   async function createRecording(state) {
     const db = await database();
@@ -198,7 +199,7 @@
   }
   function snapshotRecording(state, changes = {}) {
     return {...state.meta, durationMs: Math.max(0, Date.now() - state.started),
-      events: state.events.slice(-MAX_EVENTS), markers: state.markers.slice(),
+      events: state.events.slice(-MAX_EVENTS), markers: state.markers.slice(), lessons: (state.lessons || []).slice(),
       byteCount: state.persistedBytes, updatedAt: new Date().toISOString(), ...changes};
   }
   async function persistChunk(state, part, chunkIndex, blob) {
@@ -230,6 +231,24 @@
       tx.onabort = () => reject(tx.error || Error('Browser storage quota exceeded.'));
     });
   }
+  async function verifyPart(state, part) {
+    const blob = await getSegmentVideo(state.meta.id, part);
+    if (!blob || blob.size !== part.persistedBytes) return {verified:false, reason:'Missing recording bytes'};
+    const video = document.createElement('video');
+    const url = URL.createObjectURL(blob);
+    return new Promise(resolve => {
+      let timer;
+      const done = result => { clearTimeout(timer); video.onloadedmetadata = video.onerror = null; video.removeAttribute('src'); URL.revokeObjectURL(url); resolve(result); };
+      video.preload = 'metadata';
+      video.onloadedmetadata = () => {
+        const actual = video.duration * 1000, expected = part.endedAtMs-part.startedAtMs;
+        done({verified:Number.isFinite(actual) && actual > 0 && Math.abs(actual-expected) <= Math.max(2000,expected*.1), actualDurationMs:Number.isFinite(actual)?actual:null, reason:'Duration check'});
+      };
+      video.onerror = () => done({verified:false,reason:'Playback metadata unavailable'});
+      timer = setTimeout(() => done({verified:false,reason:'Playback verification timed out'}), 4000);
+      video.src = url;
+    });
+  }
   async function completeSegment(state, part) {
     if (!part.persistedChunks) return;
     const db = await database();
@@ -238,7 +257,7 @@
         sessionId: state.meta.id, index: part.index, startedAtMs: part.startedAtMs,
         durationMs: Math.max(0, part.endedAtMs - part.startedAtMs),
         mimeType: part.mimeType, sizeBytes: part.persistedBytes,
-        chunkCount: part.persistedChunks, status: state.writeFailed ? 'partial' : 'complete'
+        chunkCount: part.persistedChunks, status: state.writeFailed || !part.verification?.verified ? 'partial' : 'complete', verification:part.verification || null
       };
       const meta = snapshotRecording(state, {
         status: state.stopping && !state.writeFailed ? 'saved' : 'recording',
@@ -632,6 +651,7 @@
     player.onloadedmetadata = () => {
       const desired = localMs / 1000;
       if (Number.isFinite(player.duration) && player.duration > 0) {
+        if (Math.abs(player.duration*1000-part.durationMs)>Math.max(2000,part.durationMs*.1)) message('Recording duration mismatch: expected '+clock(part.durationMs)+', playable '+clock(player.duration*1000)+'. Preserve original data.');
         try { player.currentTime = Math.min(desired, Math.max(0, player.duration - 0.1)); } catch {}
       }
       if (autoplay) void player.play().catch(() => {});
@@ -737,9 +757,9 @@
       durationMs: selected.durationMs, status: selected.status,
       recordingError: selected.recordingError || null,
       storageFormat: selected.storageFormat || 'legacy',
-      parts: selectedSegments.map(({index, startedAtMs, durationMs, sizeBytes, status, mimeType}) =>
-        ({index, startedAtMs, durationMs, sizeBytes, status, mimeType})),
-      events: selected.events || [], markers: selected.markers || [],
+      parts: selectedSegments.map(({index, startedAtMs, durationMs, sizeBytes, status, mimeType,verification}) =>
+        ({index, startedAtMs, durationMs, sizeBytes, status, mimeType,verification})),
+      events: selected.events || [], markers: selected.markers || [], lessons:selected.lessons || [],
       recordingNotIncluded: 'Attach the separately downloaded video if you choose to share it.'
     };
     download(new Blob([JSON.stringify(safe, null, 2)], {type: 'application/json'}),
@@ -791,8 +811,9 @@
     if (!element || element.closest('.inclassRecorderDialog, .inclassRecordingBadge')) return null;
     const tag = element.tagName.toLowerCase();
     const id = /^[a-z0-9_-]{1,48}$/i.test(element.id || '') ? '#' + element.id : '';
-    // Deliberately never read typed answers, element text, selected options or key presses.
-    return tag + id;
+    // Capture action labels, never arbitrary input values or key presses.
+    const action = element.matches('button, a, [role="button"]') ? (element.getAttribute('aria-label') || element.textContent || '').trim().replace(/\s+/g,' ').slice(0,100) : (element.getAttribute('aria-label') || '').slice(0,100);
+    return tag + id + (action ? ' · '+action : '');
   }
   function trackEvents(state) {
     const click = event => {
@@ -800,15 +821,24 @@
       const label = eventLabel(event);
       if (label) state.events.push({at: Date.now() - state.started, label});
     };
-    const step = () => {
-      if (current === state && state.events.length < MAX_EVENTS)
-        state.events.push({at: Date.now() - state.started, label: 'Lesson step changed'});
+    const step = event => {
+      if (current !== state) return;
+      const info = lessonInfo(), pack = event?.detail?.packId || info.week;
+      const next = {subject:info.subject, week:pack};
+      if (state.meta.week !== pack || state.meta.subject !== info.subject) {
+        state.meta = {...state.meta,...next};
+        state.lessons.push({at:Date.now()-state.started,...next});
+      }
+      if (state.events.length < MAX_EVENTS) state.events.push({at:Date.now()-state.started,label:'Lesson opened: '+pack,...next});
     };
+    const attempt = event => { if(current===state && state.events.length<MAX_EVENTS) state.events.push({at:Date.now()-state.started,label:'Marked answer',attempt:event.detail}); };
+    window.addEventListener('inclass:attempt',attempt);
     document.addEventListener('click', click, true);
     window.addEventListener('inclass:lessonchange', step);
     state.untrack = () => {
       document.removeEventListener('click', click, true);
       window.removeEventListener('inclass:lessonchange', step);
+      window.removeEventListener('inclass:attempt',attempt);
     };
   }
   function showNotice(state) {
@@ -820,8 +850,8 @@
       notice.innerHTML = '<span data-session-elapsed aria-live="off">● 00:00</span>' +
         '<small data-session-space>Saving every 5 seconds</small>' +
         '<button type="button" data-session-stuck>Mark stuck</button>' +
-        '<button type="button" data-session-stop>■ Stop & save</button>';
-      notice.querySelector('[data-session-stop]').onclick = () => stopCapture('manual');
+        '<button type="button" data-session-stop aria-label="Stop recording" title="Stop recording">⋯</button>';
+      notice.querySelector('[data-session-stop]').onclick = () => { if (window.confirm('Stop recording and save this session? Choose Cancel to keep recording.')) stopCapture('manual'); };
       notice.querySelector('[data-session-stuck]').onclick = () => {
         if (current) {
           current.markers.push({at: Date.now() - current.started, type: 'help',
@@ -881,17 +911,21 @@
       stopCapture('error');
     };
     recorder.onstop = () => { void finishPart(state, part); };
-    recorder.start(CHUNK_MS);
+    const isMP4 = /mp4/i.test(part.mimeType);
+    // Safari MP4 timeslices/requestData can produce inconsistent movie fragments.
+    // Use short independently finalised files instead; retain WebM chunk checkpoints.
+    if (isMP4) recorder.start(); else recorder.start(CHUNK_MS);
     // Some iPads ignore MediaRecorder.start(timeslice). requestData helps
     // flush usable blocks when the browser supports it.
-    if (typeof recorder.requestData === 'function') {
+    if (!isMP4 && typeof recorder.requestData === 'function') {
       part.flushTimer = setInterval(() => {
         if (recorder.state === 'recording') {
           try { recorder.requestData(); } catch {}
         }
       }, CHUNK_MS);
     }
-    part.rotateTimer = setTimeout(() => rotatePart(state), SEGMENT_MS);
+    if (isMP4) part.rotateTimer = setTimeout(() => rotatePart(state), MP4_SEGMENT_MS);
+    else part.rotateTimer = setTimeout(() => rotatePart(state), SEGMENT_MS);
   }
   function rotatePart(state) {
     const part = state?.part;
@@ -915,7 +949,7 @@
     // The final dataavailable event fires BEFORE the recorder's stop event.
     await state.writeQueue;
     if (part.persistedChunks) {
-      try { await completeSegment(state, part); }
+      try { part.verification = await verifyPart(state, part); if (!part.verification.verified) state.verificationFailed = true; await completeSegment(state, part); }
       catch (error) {
         state.writeFailed ||= error;
         inform('Unable to finish a recording checkpoint. Earlier saved parts remain available.');
@@ -987,7 +1021,7 @@
         display, mic, mixer, combined, recorder: null, part: null,
         started, info: {subject: String(info.subject || 'home').slice(0, 80),
           week: String(info.week || 'general').slice(0, 120)},
-        automatic, events: [], markers: [], stopping: false, captureError: null,
+        automatic, events: [], markers: [], lessons:[{at:0,subject:String(info.subject || 'home'),week:String(info.week || 'general')}], stopping: false, captureError: null,
         persistedBytes: 0, nextPart: 0, queuedChunks: 0,
         writeQueue: Promise.resolve(), writeFailed: null, lowSpaceWarned: false
       };
@@ -1061,11 +1095,11 @@
     const hasVideo = state.persistedBytes > 0;
     const spaceStop = state.stopReason === 'low-storage' || state.stopReason === 'slow-storage' ||
       state.stopReason === 'storage-error';
-    const status = state.writeFailed || state.captureError ? 'partial' :
+    const status = state.writeFailed || state.captureError || state.verificationFailed ? 'partial' :
       hasVideo ? 'saved' : 'empty';
     const meta = snapshotRecording(state, {
       status, durationMs, stopReason: state.stopReason || 'ended',
-      recordingError: state.writeFailed?.message || state.captureError || null
+      recordingError: state.writeFailed?.message || state.captureError || (state.verificationFailed ? 'One or more parts failed playback duration verification' : null)
     });
     try { await updateSession(meta); }
     catch (error) { inform('Recording ended, but status could not be updated: ' + (error?.message || error)); }
@@ -1109,7 +1143,8 @@
   // A best-effort flush before an iPad backgrounds/suspends the page.
   document.addEventListener?.('visibilitychange', () => {
     if (document.visibilityState === 'hidden' && current?.recorder?.state === 'recording') {
-      try { current.recorder.requestData?.(); } catch {}
+      if (/mp4/i.test(current.part?.mimeType || '')) rotatePart(current);
+      else try { current.recorder.requestData?.(); } catch {}
     }
   });
   window.addEventListener('inclass:open-session-recorder', openDialog);
